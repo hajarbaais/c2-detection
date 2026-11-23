@@ -40,8 +40,9 @@ st.set_page_config(page_title="Détection C2 — démo", page_icon="🛡️", la
 @st.cache_resource(show_spinner="Chargement des modèles…")
 def get_pipeline():
     """C2Pipeline est instancié UNE fois par serveur (contrainte < 5 s : pas de rechargement des modèles)."""
-    from pipeline import C2Pipeline
-    return C2Pipeline()
+    from pipeline import MODELS_DIR, P5_DIR, C2Pipeline
+    lstm, transformer = lib.sequence_checkpoints(MODELS_DIR, P5_DIR)
+    return C2Pipeline(lstm_path=lstm, transformer_path=transformer)
 
 
 def pipeline_or_error():
@@ -223,8 +224,8 @@ with right:
     if not selected["alerte"]:
         st.caption("Les explications sont calculées pour les sessions en alerte.")
     elif shap.empty:
-        st.info("Explication SHAP pas encore disponible : `top_features` est vide "
-                "(calcul SHAP en cours de développement, P7.2).")
+        st.info("Pas d'explication SHAP pour cette alerte : elle vient seulement des règles, "
+                "ou aucune session bénigne de référence n'existe pour ce groupe (P7.2).")
     else:
         bars = alt.Chart(shap).mark_bar(cornerRadiusEnd=3).encode(
             x=alt.X("impact:Q", title="impact sur la décision (SHAP)"),

@@ -98,3 +98,19 @@ def test_save_upload_rejects_non_pcap_and_big_files(tmp_path, monkeypatch):
     with pytest.raises(ValueError):
         lib.save_upload(PCAP_HEADER, tmp_path)
     assert not list(tmp_path.iterdir())
+
+
+def test_sequence_checkpoints_need_p5_sequences(tmp_path):
+    models, p5 = tmp_path / "models", tmp_path / "p5"
+    models.mkdir()
+    p5.mkdir()
+    (models / lib.LSTM_FILE).write_bytes(b"x")
+    assert lib.sequence_checkpoints(models, p5) == (None, None)      # pas de features_seq.npz
+    assert lib.sequence_checkpoints(models, None) == (None, None)
+    (p5 / "features_seq.npz").write_bytes(b"x")
+    assert lib.sequence_checkpoints(models, p5) == (models / lib.LSTM_FILE, None)
+
+
+def test_shap_step_has_a_label():
+    frame = lib.timings_frame({"score": 0.1, "shap": 0.4, "total": 0.5})
+    assert "Explications SHAP (P7.2)" in frame["étape"].tolist()

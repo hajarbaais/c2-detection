@@ -31,9 +31,27 @@ STEP_LABELS = {
     "score": "Scores des détecteurs (P6)",
     "verdict": "Verdict",
     "alerts": "Alertes JSON",
+    "shap": "Explications SHAP (P7.2)",
 }
 
-SCORE_COLUMNS = ["iforest_score", "ae_score", "lstm_score", "final_score"]
+SCORE_COLUMNS = ["iforest_score", "ae_score", "lstm_score", "transformer_score", "final_score"]
+
+# Checkpoints P6 des modèles de séquences (noms du README P7.2) ; ils ont besoin de features_seq.npz (P5)
+LSTM_FILE = "lstm_web_anomaly_packets.pt"
+TRANSFORMER_FILE = "tf_web_anomaly_packets.pt"
+
+
+def sequence_checkpoints(models_dir: Path, p5_dir: Path | None) -> tuple[Path | None, Path | None]:
+    """(lstm, transformer) à passer à C2Pipeline : un chemin seulement si le fichier existe.
+
+    Sans features_seq.npz dans le dossier P5, les deux restent None : le pipeline tourne alors
+    sans LSTM ni Transformer, au lieu de refuser de démarrer.
+    """
+    if p5_dir is None or not (Path(p5_dir) / "features_seq.npz").exists():
+        return None, None
+    found = [Path(models_dir) / name for name in (LSTM_FILE, TRANSFORMER_FILE)]
+    lstm, transformer = (p if p.exists() else None for p in found)
+    return lstm, transformer
 
 
 # ---------------------------------------------------------------- fichiers déposés
