@@ -135,6 +135,59 @@ def shap_frame(alert: dict | None) -> pd.DataFrame:
     return df.reindex(df["impact"].abs().sort_values(ascending=False).index).reset_index(drop=True)
 
 
+# Noms lisibles (jury, rapport) des features les plus fréquentes dans top_features ; les autres gardent leur nom
+FEATURE_LABELS = {
+    "dns_entropy_mean": "Entropie des noms DNS",
+    "dns_qname_len_mean": "Longueur moyenne des noms DNS",
+    "dns_iat_cv": "Régularité des requêtes DNS (CV)",
+    "dns_periodicity_score": "Périodicité des requêtes DNS",
+    "dns_unique_ratio": "Part de noms DNS uniques",
+    "dns_pct_txt": "Part de requêtes DNS TXT",
+    "p5_ja3_rarity": "Rareté de l'empreinte TLS (JA3)",
+    "p5_ja4_rarity": "Rareté de l'empreinte TLS (JA4)",
+    "p5_cert_self_signed": "Certificat auto-signé",
+    "p5_log_domain_reputation": "Réputation du domaine",
+    "p5_conn_rate": "Fréquence des connexions",
+    "p5_avg_pkt_size": "Taille moyenne des paquets",
+    "duration": "Durée de la session",
+}
+
+SEVERITY_BADGES = {"high": "🔴 haute", "medium": "🟠 moyenne", "low": "🟡 faible", "": "—"}
+
+
+def feature_label(name: str) -> str:
+    """Nom lisible d'une feature (ou son nom technique si on ne le connaît pas)."""
+    return FEATURE_LABELS.get(str(name), str(name))
+
+
+def mitre_url(technique_id: str) -> str:
+    """T1071.004 -> https://attack.mitre.org/techniques/T1071/004/"""
+    return "https://attack.mitre.org/techniques/" + str(technique_id).replace(".", "/") + "/"
+
+
+def summary(table: pd.DataFrame) -> dict:
+    """Chiffres clés du bandeau : sessions, alertes, part d'alertes, alertes par sévérité."""
+    n = len(table)
+    n_alerts = int(table["alerte"].sum()) if n else 0
+    sev = table.loc[table["alerte"], "sévérité"].value_counts() if n else pd.Series(dtype=int)
+    return {"sessions": n, "alerts": n_alerts, "alert_pct": 100 * n_alerts / n if n else 0.0,
+            "high": int(sev.get("high", 0)), "medium": int(sev.get("medium", 0)), "low": int(sev.get("low", 0))}
+
+
+def explain_sentence(shap: pd.DataFrame) -> str:
+    """Une phrase lisible à partir du graphe SHAP (trié par |impact|) : la raison principale de la décision."""
+    if shap is None or shap.empty:
+        return ""
+    top = shap.iloc[0]
+    value = "" if pd.isna(top["value"]) else f" (valeur {top['value']:g})"
+    towards = "vers une alerte C2" if top["impact"] >= 0 else "vers « normal »"
+    sentence = f"Raison principale : **{feature_label(top['name'])}**{value}, qui pousse la décision {towards}."
+    others = [feature_label(n) for n in shap["name"].iloc[1:3]]
+    if others:
+        sentence += " Ensuite : " + ", ".join(others) + "."
+    return sentence
+
+
 def timings_frame(timings: dict[str, float]) -> pd.DataFrame:
     """Chronométrage par étape (hors « total »), dans l'ordre du pipeline."""
     order = list(STEP_LABELS)

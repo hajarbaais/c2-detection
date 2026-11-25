@@ -114,3 +114,28 @@ def test_sequence_checkpoints_need_p5_sequences(tmp_path):
 def test_shap_step_has_a_label():
     frame = lib.timings_frame({"score": 0.1, "shap": 0.4, "total": 0.5})
     assert "Explications SHAP (P7.2)" in frame["étape"].tolist()
+
+
+def test_summary_counts_alerts_by_severity(demo):
+    table = lib.sessions_table(demo)
+    s = lib.summary(table)
+    assert s["sessions"] == 200
+    assert s["alerts"] == int(table["alerte"].sum())
+    assert s["high"] + s["medium"] + s["low"] == s["alerts"]
+    assert 0 < s["alert_pct"] < 100
+    assert lib.summary(table.iloc[:0])["alert_pct"] == 0.0
+
+
+def test_feature_label_and_mitre_url():
+    assert lib.feature_label("dns_entropy_mean") == "Entropie des noms DNS"
+    assert lib.feature_label("colonne_inconnue") == "colonne_inconnue"
+    assert lib.mitre_url("T1071.004") == "https://attack.mitre.org/techniques/T1071/004/"
+
+
+def test_explain_sentence_names_the_main_reason():
+    shap = lib.shap_frame({"top_features": [
+        {"name": "dns_iat_cv", "value": 0.05, "impact": 0.1},
+        {"name": "dns_entropy_mean", "value": 4.2, "impact": 0.4}]})
+    sentence = lib.explain_sentence(shap)
+    assert "Entropie des noms DNS" in sentence and "4.2" in sentence and "C2" in sentence
+    assert lib.explain_sentence(lib.shap_frame(None)) == ""
