@@ -1,0 +1,15 @@
+﻿[*] chargement features + correction des labels (ctu13_broad_label)...
+
+=== dns : recall 100.0% (IC 65-100)  FPR 0.139%  (test 7 C2 / 15156 benin)
+    dns_exfil_heavy_exe    n=   6  recall=100.0%
+    dns_exfil_light_video  n=   1  recall=100.0%
+
+=== web : recall 10.2% (IC 9-12)  FPR 0.090%  (test 2346 C2 / 38796 benin)
+    dridex                 n= 600  recall= 40.0%
+    cobaltstrike           n=   5  recall=  0.0%
+    dns2tcp                n=  19  recall=  0.0%
+    iodine                 n=  20  recall=  0.0%
+    neris                  n= 184  recall=  0.0%
+    rbot                   n=  12  recall=  0.0%
+    trickbot               n=1469  recall=  0.0%
+    virut                  n=  37  recall=  0.0%

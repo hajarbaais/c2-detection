@@ -1,0 +1,41 @@
+﻿
+================ WEB : detection par paire + reputation
+-- toutes familles
+  mlp                          recall  48.6 % (36/74, IC 38-60)   FPR 0.059 % (2/3366)
+      cobaltstrike=0/1  dns2tcp=1/3  dnscat2=1/4  dridex=5/5  iodine=0/1  neris=0/23  rbot=0/3  trickbot=29/29  virut=0/5
+  mlp_x5                       recall  36.5 % (27/74, IC 26-48)   FPR 0.059 % (2/3366)
+      cobaltstrike=0/1  dns2tcp=1/3  dnscat2=1/4  dridex=5/5  iodine=0/1  neris=0/23  rbot=0/3  trickbot=20/29  virut=0/5
+  gbm                          recall  67.6 % (50/74, IC 56-77)   FPR 0.149 % (5/3366)
+      cobaltstrike=0/1  dns2tcp=3/3  dnscat2=4/4  dridex=5/5  iodine=1/1  neris=7/23  rbot=1/3  trickbot=29/29  virut=0/5
+-- perimetre declare
+  mlp                          recall  76.6 % (36/47, IC 63-86)   FPR 0.059 % (2/3366)
+      dns2tcp=1/3  dnscat2=1/4  dridex=5/5  iodine=0/1  trickbot=29/29  virut=0/5
+  mlp_x5                       recall  68.1 % (32/47, IC 54-80)   FPR 0.059 % (2/3366)
+      dns2tcp=1/3  dnscat2=1/4  dridex=5/5  iodine=0/1  trickbot=25/29  virut=0/5
+  gbm                          recall  89.4 % (42/47, IC 77-95)   FPR 0.119 % (4/3366)
+      dns2tcp=3/3  dnscat2=4/4  dridex=5/5  iodine=1/1  trickbot=29/29  virut=0/5
+
+================ DoH : tunnels (iodine, dns2tcp, dnscat2) vs DoH benin
+  benin DoH evalue : 499 sessions -> une FPR de 0,1 % n'est PAS mesurable (il en faut >= 3 000)
+  => on compare au seuil 1 % FPR et au seuil 'zero fausse alerte sur le benin de calibration'
+-- features : volume (exp4) (4)
+  mlp @ 1 %                    recall 100.0 % (39/39, IC 91-100)   FPR 0.600 % (3/500)
+  mlp @ 0 FP                   recall  43.6 % (17/39, IC 29-59)   FPR 0.200 % (1/500)
+  mlp_x5 @ 1 %                 recall  25.6 % (10/39, IC 15-41)   FPR 1.000 % (5/500)
+  mlp_x5 @ 0 FP                recall   7.7 % (3/39, IC 3-20)   FPR 0.200 % (1/500)
+  gbm @ 1 %                    recall  97.4 % (38/39, IC 87-100)   FPR 0.400 % (2/500)
+  gbm @ 0 FP                   recall  71.8 % (28/39, IC 56-83)   FPR 0.200 % (1/500)
+-- features : volume + ratios (9)
+  mlp @ 1 %                    recall  97.4 % (38/39, IC 87-100)   FPR 0.600 % (3/500)
+  mlp @ 0 FP                   recall  41.0 % (16/39, IC 27-57)   FPR 0.200 % (1/500)
+  mlp_x5 @ 1 %                 recall   0.0 % (0/39, IC 0-9)   FPR 2.600 % (13/500)
+  mlp_x5 @ 0 FP                recall   0.0 % (0/39, IC 0-9)   FPR 0.000 % (0/500)
+  gbm @ 1 %                    recall 100.0 % (39/39, IC 91-100)   FPR 0.600 % (3/500)
+  gbm @ 0 FP                   recall  89.7 % (35/39, IC 76-96)   FPR 0.200 % (1/500)
+-- features : volume + ratios + paquets (28)
+  mlp @ 1 %                    recall  94.9 % (37/39, IC 83-99)   FPR 0.800 % (4/500)
+  mlp @ 0 FP                   recall   0.0 % (0/39, IC 0-9)   FPR 0.000 % (0/500)
+  mlp_x5 @ 1 %                 recall  15.4 % (6/39, IC 7-30)   FPR 2.000 % (10/500)
+  mlp_x5 @ 0 FP                recall   0.0 % (0/39, IC 0-9)   FPR 0.200 % (1/500)
+  gbm @ 1 %                    recall 100.0 % (39/39, IC 91-100)   FPR 0.400 % (2/500)
+  gbm @ 0 FP                   recall 100.0 % (39/39, IC 91-100)   FPR 0.200 % (1/500)

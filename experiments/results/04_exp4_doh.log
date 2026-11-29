@@ -1,0 +1,7 @@
+﻿[*] chargement ...
+    perimetre DoH : 1036 benin DoH / 300 tunnels
+
+tunnels test 39, benin DoH held-out 500
+[@ FPR 0.1%] recall 43.6% (IC 29-59)  FPR reelle 0.200%
+[@ FPR 0.5%] recall 53.8% (IC 39-68)  FPR reelle 0.200%
+[@ FPR 1.0%] recall 100.0% (IC 91-100)  FPR reelle 0.600%
