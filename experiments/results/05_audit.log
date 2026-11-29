@@ -1,0 +1,25 @@
+﻿
+== C. Taille des jeux de test (apres correction des labels)
+  dns: 7 C2 / 30312 benins de test ; FPR minimale mesurable (regle des trois) ~ 0.020 %
+  web: 2346 C2 / 77591 benins de test ; FPR minimale mesurable (regle des trois) ~ 0.008 %
+
+== A. Couverture du detecteur par paire (paires >= 3 connexions)
+  sessions C2 de test couvertes : 2183/2346 (93.1 %)
+    cobaltstrike   5/5 (100.0 %)
+    dns2tcp        19/19 (100.0 %)
+    dridex         600/600 (100.0 %)
+    iodine         20/20 (100.0 %)
+    neris          44/184 (23.9 %)
+    rbot           9/12 (75.0 %)
+    trickbot       1469/1469 (100.0 %)
+    virut          17/37 (45.9 %)
+
+== B. Raccourci de reputation de destination
+  paires benin de test avec reputation = 0 : 3672/6732 (54.5 %)
+  paires C2    de test avec reputation = 0 : 67/74 (90.5 %)
+  sessions C2 de test vers un serveur C2 deja vu au train : 172/2346 (7.3 %)
+
+  Modele avec / sans reputation (meme protocole, toutes familles) :
+  avec reputation (exp2)                 recall  48.6 % (IC 38-60)  FPR 0.059 %
+    benins held-out vers un serveur JAMAIS vu au train : 1825 ; alertes parmi eux : 2/1825 (0.1 %)
+  sans reputation                        recall  13.5 % (IC 8-23)  FPR 0.089 %

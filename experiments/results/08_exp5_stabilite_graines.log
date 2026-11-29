@@ -1,0 +1,6 @@
+﻿
+================ STABILITE (web, perimetre declare) : 5 graines par modele
+  mlp  calib 0.10 % : recall par graine [76.6, 68.1, 76.6, 57.4, 61.7]  (moy 68.1, min 57.4)  FPR moy 0.125 % max 0.208 %
+  mlp  calib 0.05 % : recall par graine [57.4, 0.0, 55.3, 55.3, 61.7]  (moy 46.0, min 0.0)  FPR moy 0.065 % max 0.089 %
+  gbm  calib 0.10 % : recall par graine [89.4, 89.4, 89.4, 80.9, 66.0]  (moy 83.0, min 66.0)  FPR moy 0.125 % max 0.267 %
+  gbm  calib 0.05 % : recall par graine [78.7, 89.4, 78.7, 80.9, 61.7]  (moy 77.9, min 61.7)  FPR moy 0.053 % max 0.089 %

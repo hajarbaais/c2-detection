@@ -1,0 +1,9 @@
+﻿
+================ DNS (fusion de features, labels corriges)
+-- split d'origine (7 C2 de test)
+  mlp                          recall 100.0 % (7/7, IC 65-100)   FPR 0.139 % (21/15156)
+  mlp_x5                       recall 100.0 % (7/7, IC 65-100)   FPR 0.112 % (17/15156)
+  gbm                          recall 100.0 % (7/7, IC 65-100)   FPR 0.026 % (4/15156)
+-- validation croisee groupee par fichier (toutes les sessions d'exfiltration DNS)
+  mlp (6 plis)                 recall  95.2 % (40/42, IC 84-99)   FPR 0.112 % (102/90936)
+  gbm (6 plis)                 recall  97.6 % (41/42, IC 88-100)   FPR 0.018 % (16/90936)

@@ -1,0 +1,16 @@
+﻿[*] chargement + correction des labels ...
+[*] agregation par paire (src <-> dst) + reputation ...
+    familles exclues du perimetre : ['neris', 'rbot', 'cobaltstrike']
+    7,639 paires (>= 3 conn) : 123 C2 / 7516 benin
+
+paires test : 47 C2 / 3366 benin held-out (calib 3422)
+
+[@ FPR 0.1%] recall 76.6% (IC 63-86)  FPR reelle 0.059%
+    dns2tcp        n=  3 recall= 33.3%
+    dnscat2        n=  4 recall= 25.0%
+    dridex         n=  5 recall=100.0%
+    iodine         n=  1 recall=  0.0%
+    trickbot       n= 29 recall=100.0%
+    virut          n=  5 recall=  0.0%
+
+[@ FPR 0.5%] recall 89.4% (IC 77-95)  FPR reelle 0.386%
