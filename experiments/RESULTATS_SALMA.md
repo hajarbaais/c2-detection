@@ -7,7 +7,8 @@ Base : branche `feature/hajar-experiments` (exp1 à exp4), relancée sur le mêm
 | Détecteur | Départ (rapport) | Final | FPR réelle |
 |---|---|---|---|
 | **DNS** (42 attaques, validation croisée par fichier) | 95,2 %, FPR 0,112 % ❌ | **100 % (42/42)** | **0,055 %** ✅ |
-| **Web**, virut relabellisé avec les flux « CC » | — | **95,5 % (42/44)**, les 30 tirages | **0,051 %** ✅ |
+| **Web**, virut relabellisé, paire + DoH + **C2 connus** (`exp11`) | 76,0 % | **100 % (44/44)**, les 30 tirages | **0,051 %** ✅ (≤ 0,1 % dans 90 % des tirages) |
+| Web, virut relabellisé, paire + DoH seulement | — | 95,5 % (42/44), les 30 tirages | 0,051 % |
 | **Web**, C2 à balisage (trickbot, dridex, tunnels ; sans virut) | 92,9 % | **100 % (42/42)**, les 30 tirages | **0,051 %** ✅ |
 | Web, périmètre déclaré (labels virut d'origine) | 76,0 % (graine chanceuse 76,6 %) | 83,4 % | 0,061 % |
 | DoH (périmètre réaliste + liste publique) | 43,6 % | 100 % (39/39) | 0,25 % ⚠️ |
@@ -69,6 +70,12 @@ dns2tcp 53 %, virut 0 %.
 | 5 paires **virut** (3-4 connexions, pas de balise) | flux `.binetflow` (IP hachées avec le sel P2) : **3 paires sur 5 n'ont aucun flux « CC »** (labels de convention) | relabelliser virut avec les flux « CC » (même logique que `ctu13_broad_label` pour le DNS) | reste 2 vraies paires C&C, **non détectables** (aucun balisage) |
 | 1 session **DNS** `heavy_text` (une seule requête) | une requête isolée ressemble au bénin, même en baissant le seuil (0,3 %) | **blocage du domaine** : une session est alertée si son domaine a déjà été alerté plus tôt | DNS 41/42 → **42/42**, FPR 0,029 % → 0,055 % |
 
+**Dernière étape (`exp10_virut_cc.py`, `exp11_final_web.py`, `results/13`, `14`)** : les 2 paires virut
+C&C restantes vont vers des serveurs **déjà vus comme C2 pendant la période d'entraînement** (plus tôt dans
+le temps) et jamais vus dans le bénin. On ajoute un 3e détecteur, comme le renseignement de menace :
+**liste de C2 connus** = serveurs vus comme C2 dans le TRAIN et jamais vus dans le bénin du TRAIN.
+Elle touche 4 paires C2 de test et **0 sur 6 732** paires bénignes → web **100 % (44/44)**, FPR inchangée.
+
 Le bruit de labels de virut gêne aussi l'apprentissage : avec virut (labels d'origine) à l'entraînement,
 trickbot retombe à 90 % ; sans lui ou relabellisé, trickbot est à 100 %.
 
@@ -78,8 +85,13 @@ Elles semblent améliorer (jusqu'à 93 %), mais **seules elles donnent une AUC d
 `p5_has_ja3`, `p5_tls_version` et `p5_cert_self_signed` sont exclues dès le départ (raccourcis connus, README).
 
 ## 6. Limites (à dire clairement dans le rapport)
-- **Web 98 % n'est pas atteint sur le périmètre honnête** : 95,5 %. Les 2 paires ratées sont du **vrai C&C virut**
-  sans aucun balisage. « 100 % » vaut pour le **C2 à balisage** (trickbot, dridex, tunnels), virut exclu.
+- **Web 100 % utilise la liste de C2 connus** pour les 2 paires virut C&C (aucun balisage) : pour ces paires,
+  une session plus ancienne de **la même machine vers le même serveur** était dans le train. Cela correspond à
+  un C2 déjà identifié lors d'un incident précédent, mais ne prouve pas la détection d'un **nouveau** serveur C2
+  sans balisage. Sans cette liste : 95,5 % ; sur le seul C2 à balisage (trickbot, dridex, tunnels) : 100 %.
+- **FPR web** : 0,051 % en moyenne, **≤ 0,1 % dans 90 % des tirages** (pire tirage 0,267 %), car la calibration
+  ne dispose que de ~3 400 paires bénignes. Seuil plus sévère (0,02 %) : 97 % des tirages ≤ 0,1 %, recall 94,8 %.
+  Garantir 0,1 % « toujours » demande plus de trafic bénin.
 - **DNS 100 % repose sur le blocage du domaine** : dans ce dataset, les 42 exfiltrations utilisent **le même
   domaine** (cicresearch.ca), ce qui rend le blocage facile ; un attaquant réel peut changer de domaine.
   Sans blocage : 97,6 % (41/42), FPR 0,029 %.
@@ -103,6 +115,8 @@ python -I experiments/exp7_doh_realiste.py --p2 $P2 --unified $UNI --salt "<doss
 python -I experiments/exp8_misses_combo.py --p2 $P2 --unified $UNI --salt "<dossier P2>\secret_salt.txt"
 python -I experiments/exp9_push98.py --p2 $P2 --unified $UNI --salt "<dossier P2>\secret_salt.txt" `
        --binetflow "<dossier données>\ctu13\binetflow"                          # ~10 min
+python -I experiments/exp10_virut_cc.py   --p2 $P2 --unified $UNI --salt "<...>" --binetflow "<...>"
+python -I experiments/exp11_final_web.py  --p2 $P2 --unified $UNI --salt "<...>" --binetflow "<...>"   # resultat web final
 ```
 Le sel (`secret_salt.txt`) sert seulement à hacher la liste publique de résolveurs DoH et les IP des
 `.binetflow` ; il n'est jamais affiché ni écrit, et ne doit jamais être commité.
