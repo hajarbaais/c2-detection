@@ -37,7 +37,17 @@ vers des serveurs jamais vus) ; 93 % des sessions C2 de test sont couvertes par 
 | **Web, toutes familles** | 48,6 %, FPR 0,102 % | **62,2 %** (min 58,1 %), FPR **0,065 %** | `09` |
 | **DNS, 42 attaques (6 plis)** | 95,2 %, FPR 0,112 % ❌ | **97,6 %** (41/42), FPR **0,018 %** ✅ | `06` |
 | **DNS, split d'origine (7)** | 7/7, FPR 0,139 % ❌ | **7/7**, FPR **0,026 %** ✅ | `06` |
-| **DoH (tunnels)** | 43,6 % | **100 %** (39/39), 0 fausse alerte en calibration ; 1/500 en évaluation ⚠️ | `07` |
+| DoH (tunnels), périmètre choisi **avec les labels** | 43,6 % | 100 % (39/39) ; 1/500 en évaluation — ⚠️ non réaliste, voir ci-dessous | `07` |
+| DoH, périmètre réaliste (SNI + résolveurs vus en DNS) | — | 65 %, FPR 0,36 % ❌ ; 159 tunnels sur 300 hors périmètre | `10` |
+| **DoH, périmètre réaliste + liste publique de résolveurs DoH** | 43,6 % | **100 %** (39/39, les 30 tirages), FPR **0,25 %** (~1/499) ⚠️ ; famille jamais vue (dnscat2) : **73 %** | `11` |
+
+⚠️ **Correction DoH** : exp4 et exp5 choisissent les sessions DoH avec la colonne `family`, ce qui est
+impossible en conditions réelles. `exp7_doh_realiste.py` définit le périmètre uniquement avec ce qui est
+visible sur le réseau : HTTPS vers un SNI DoH connu, vers une IP de résolveur vue en DNS, ou vers une IP
+d'une **liste publique de résolveurs DoH** (Google, Cloudflare, AdGuard, Quad9, OpenDNS, NextDNS), hachée
+avec le sel de P2 (option `--salt`, le sel n'est jamais affiché ni écrit). Avec la liste, le périmètre
+retrouve les 300 tunnels et les 1 036 sessions DoH bénignes sans utiliser les labels. La FPR (0,25 %)
+reste au-dessus de 0,1 % et n'est mesurée que sur 499 sessions bénignes : il faut plus de DoH bénin.
 
 Par famille (web, périmètre déclaré) : trickbot 90 %, dridex 100 %, dnscat2 100 %, iodine 100 %,
 dns2tcp 53 %, virut 0 %.
@@ -62,5 +72,6 @@ python -I experiments/exp5_improved.py  --p2 $P2 --unified $UNI --parts dns     
 python -I experiments/exp5_improved.py  --p2 $P2 --unified $UNI --parts web,doh
 python -I experiments/exp5_improved.py  --p2 $P2 --unified $UNI --parts stab
 python -I experiments/exp6_web_stable.py --p2 $P2 --unified $UNI                 # ~3 min
+python -I experiments/exp7_doh_realiste.py --p2 $P2 --unified $UNI --salt "<dossier P2>\secret_salt.txt"
 ```
 Prérequis : `pip install torch pandas pyarrow numpy scikit-learn`.

@@ -1,0 +1,14 @@
+﻿Perimetre DoH realiste (sans labels) ; liste publique de resolveurs : non
+split       test  train  unseen  val
+family                              
+benign_doh   391      7       0    4
+dns2tcp       11     33       0    4
+dnscat2        0      0      44    0
+iodine        12     31       0    6
+tunnels hors perimetre (non vus par ce detecteur) : 159
+
+test : 23 tunnels / 391 benins (moitie evaluee : 195)
+  calib 1 %        recall moy  83.6 % (min  73.9, IC ~63-93)   FPR moy 0.782 % (max 3.061)
+  calib 0,5 %      recall moy  65.1 % (min  56.5, IC ~45-81)   FPR moy 0.357 % (max 1.531)
+  calib 0,1 %      recall moy  65.1 % (min  56.5, IC ~45-81)   FPR moy 0.357 % (max 1.531)
+  calib 0 FP calib recall moy  65.1 % (min  56.5, IC ~45-81)   FPR moy 0.357 % (max 1.531)
