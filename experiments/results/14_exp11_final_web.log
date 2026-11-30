@@ -1,0 +1,21 @@
+﻿
+================ virut : vrai C&C ? (flux 'CC' des .binetflow)
+  paires virut (>= 3 conn) : 7 ; dont paires avec au moins un flux 'CC' : 2 ; avec un flux 'Botnet' (non CC) : 7
+  dont paires virut de TEST : 5 ; avec flux 'CC' : 2
+  sessions web virut : 73 ; sur une paire 'CC' : 7
+
+liste de C2 connus : 2177 serveurs ; paires de test touchees : C2 4/44, benin 0/6732
+
+================ WEB declare + virut relabellise : 44 paires C2 de test
+-- calibration 0.05 %
+  paire                  recall moy  95.5 % (min  95.5)   FPR moy 0.051 % (max 0.267)   FPR <= 0,1 % dans  90 % des tirages
+  paire+DoH              recall moy  95.5 % (min  95.5)   FPR moy 0.051 % (max 0.267)   FPR <= 0,1 % dans  90 % des tirages
+  paire+DoH+C2 connus    recall moy 100.0 % (min 100.0)   FPR moy 0.051 % (max 0.267)   FPR <= 0,1 % dans  90 % des tirages
+-- calibration 0.03 %
+  paire                  recall moy  95.5 % (min  95.5)   FPR moy 0.051 % (max 0.267)   FPR <= 0,1 % dans  90 % des tirages
+  paire+DoH              recall moy  95.5 % (min  95.5)   FPR moy 0.051 % (max 0.267)   FPR <= 0,1 % dans  90 % des tirages
+  paire+DoH+C2 connus    recall moy 100.0 % (min 100.0)   FPR moy 0.051 % (max 0.267)   FPR <= 0,1 % dans  90 % des tirages
+-- calibration 0.02 %
+  paire                  recall moy  86.4 % (min  79.5)   FPR moy 0.021 % (max 0.119)   FPR <= 0,1 % dans  97 % des tirages
+  paire+DoH              recall moy  90.3 % (min  86.4)   FPR moy 0.024 % (max 0.119)   FPR <= 0,1 % dans  97 % des tirages
+  paire+DoH+C2 connus    recall moy  94.8 % (min  90.9)   FPR moy 0.024 % (max 0.119)   FPR <= 0,1 % dans  97 % des tirages
