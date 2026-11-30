@@ -258,9 +258,9 @@ else:
 st.sidebar.divider()
 st.sidebar.markdown(
     '<div class="c2-legend"><b>Lecture</b><br>'
-    f'<span class="c2-dot" style="background:{SEVERITY_COLORS["high"]}"></span>sévérité haute : 3 détecteurs ou plus<br>'
-    f'<span class="c2-dot" style="background:{SEVERITY_COLORS["medium"]}"></span>sévérité moyenne : 2 détecteurs<br>'
-    f'<span class="c2-dot" style="background:{SEVERITY_COLORS["low"]}"></span>sévérité faible : 1 détecteur<br>'
+    f'<span class="c2-dot" style="background:{SEVERITY_COLORS["high"]}"></span>sévérité haute : modèle + règles d\'accord<br>'
+    f'<span class="c2-dot" style="background:{SEVERITY_COLORS["medium"]}"></span>sévérité moyenne : modèle (gbm)<br>'
+    f'<span class="c2-dot" style="background:{SEVERITY_COLORS["low"]}"></span>sévérité faible : règles seules<br>'
     f'<b>SHAP</b> : <span style="color:{C2_COLOR}">■</span> pousse vers C2 · '
     f'<span style="color:{NORMAL_COLOR}">■</span> vers normal</div>', unsafe_allow_html=True)
 with st.sidebar.expander("Chaîne de traitement"):

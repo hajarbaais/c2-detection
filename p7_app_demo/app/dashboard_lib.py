@@ -80,13 +80,23 @@ def save_upload(data: bytes, workdir: Path) -> Path:
 
 
 # ---------------------------------------------------------------- mise en forme
-def severity(n_detectors: int) -> str:
-    """Même règle que P7.3 (alerts.py) : 1 détecteur = low, 2 = medium, 3 ou plus = high."""
-    if n_detectors >= 3:
+def severity(detectors) -> str:
+    """Sévérité selon QUELS détecteurs tirent (accepte une liste/chaîne, ou un entier pour compat).
+
+    high   = le modèle (gbm) ET les règles sont d'accord → confiance maximale
+    medium = détecté par le modèle (gbm)
+    low    = règles seules (ou un seul détecteur)
+    """
+    if isinstance(detectors, int):          # ancien appel : nombre de détecteurs
+        return "high" if detectors >= 3 else "medium" if detectors == 2 else "low" if detectors == 1 else ""
+    dets = {d for d in (detectors.split(",") if isinstance(detectors, str) else detectors) if d}
+    if not dets:
+        return ""
+    if "gbm" in dets and "rules" in dets:
         return "high"
-    if n_detectors == 2:
+    if "gbm" in dets:
         return "medium"
-    return "low" if n_detectors == 1 else ""
+    return "low"
 
 
 def sessions_table(res: dict) -> pd.DataFrame:
@@ -102,7 +112,7 @@ def sessions_table(res: dict) -> pd.DataFrame:
     out["alerte"] = v["alert"].astype(int).astype(bool).to_numpy()
     dets = v["detectors"].fillna("").astype(str) if "detectors" in v else pd.Series([""] * len(v))
     out["détecteurs"] = dets.to_numpy()
-    out["sévérité"] = [severity(len([x for x in s.split(",") if x])) for s in dets]
+    out["sévérité"] = [severity(s) for s in dets]
     for c in SCORE_COLUMNS:
         if c in v:
             out[c] = v[c].astype(float).round(4).to_numpy()
@@ -267,7 +277,7 @@ def demo_result(n: int = 300, seed: int = 0, alert_rate: float = 0.08) -> dict:
             "alert_id": "C2-" + hashlib.sha256(sid[i].encode()).hexdigest()[:12],
             "session_id": sid[i], "timestamp": float(data.at[i, "ts_start"]),
             "src_ip_hash": data.at[i, "src_ip_hash"], "destination": dest[i], "session_type": stype[i],
-            "severity": severity(len(dets)), "detectors": dets,
+            "severity": severity(dets), "detectors": dets,
             "scores": {"iforest_score": float(if_score[i]), "ae_score": float(ae_score[i])},
             "top_features": sorted(top, key=lambda f: -abs(f["impact"]))[:5],
             "mitre": [{"technique_id": "T1071.004" if stype[i] == "dns" else "T1071.001",

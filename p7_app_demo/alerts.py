@@ -29,11 +29,18 @@ def map_mitre(session_type: str) -> list[dict]:
     return [dict(t) for t in MITRE.get(session_type, [])]
 
 
-def severity(n_detectors: int) -> str:
-    """low = 1 détecteur, medium = 2, high = 3 ou plus."""
-    if n_detectors >= 3:
+def severity(detectors) -> str:
+    """Sévérité selon QUELS détecteurs tirent :
+    high = modèle (gbm) ET règles d'accord ; medium = modèle (gbm) ; low = règles seules.
+    (accepte une liste/chaîne de détecteurs, ou un entier pour compatibilité)."""
+    if isinstance(detectors, int):
+        return "high" if detectors >= 3 else "medium" if detectors == 2 else "low" if detectors == 1 else ""
+    dets = {d for d in (detectors.split(",") if isinstance(detectors, str) else detectors) if d}
+    if not dets:
+        return ""
+    if "gbm" in dets and "rules" in dets:
         return "high"
-    if n_detectors == 2:
+    if "gbm" in dets:
         return "medium"
     return "low"
 
@@ -63,7 +70,7 @@ def build_alert(r) -> dict:
         "src_ip_hash": r.src_ip_hash,
         "destination": _none_if_na(destination),
         "session_type": r.session_type,
-        "severity": severity(len(detectors)),
+        "severity": severity(detectors),
         "detectors": detectors,
         "scores": scores,
         "top_features": [],          # SHAP (Farah, P7.2) plus tard
