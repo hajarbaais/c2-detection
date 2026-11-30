@@ -1,0 +1,28 @@
+﻿
+================ perimetre declare : 47 paires C2 de test, 6732 paires benignes de test (30 tirages de calibration)
+  [controle raccourci] TLS seules : AUC test 0.997 (proche de 1 = suspect)
+  beaconing + reputation   mlp    calib 0.10 % : recall moy  76.0 % (min  57.4)  FPR moy 0.106 %  FPR<=0,1 % dans  50 % des tirages
+  beaconing + reputation   mlp    calib 0.05 % : recall moy  49.8 % (min   0.0)  FPR moy 0.047 %  FPR<=0,1 % dans  97 % des tirages
+      par famille : dns2tcp=27%(n=3)  dnscat2=20%(n=4)  dridex=80%(n=5)  iodine=0%(n=1)  trickbot=61%(n=29)  virut=0%(n=5)
+  beaconing + reputation   mlp_x5 calib 0.10 % : recall moy  68.5 % (min  10.6)  FPR moy 0.105 %  FPR<=0,1 % dans  50 % des tirages
+  beaconing + reputation   mlp_x5 calib 0.05 % : recall moy  17.3 % (min   0.0)  FPR moy 0.049 %  FPR<=0,1 % dans  97 % des tirages
+  beaconing + reputation   gbm    calib 0.10 % : recall moy  88.7 % (min  78.7)  FPR moy 0.134 %  FPR<=0,1 % dans  37 % des tirages
+  beaconing + reputation   gbm    calib 0.05 % : recall moy  80.2 % (min  74.5)  FPR moy 0.055 %  FPR<=0,1 % dans  73 % des tirages
+  beaconing + reputation   gbm_x5 calib 0.10 % : recall moy  88.5 % (min  76.6)  FPR moy 0.126 %  FPR<=0,1 % dans  30 % des tirages
+  beaconing + reputation   gbm_x5 calib 0.05 % : recall moy  80.4 % (min  76.6)  FPR moy 0.062 %  FPR<=0,1 % dans  73 % des tirages
+      par famille : dns2tcp=53%(n=3)  dnscat2=100%(n=4)  dridex=100%(n=5)  iodine=100%(n=1)  trickbot=90%(n=29)  virut=0%(n=5)
+      par famille : dns2tcp=100%(n=3)  dnscat2=92%(n=4)  dridex=67%(n=5)  iodine=100%(n=1)  trickbot=92%(n=29)  virut=0%(n=5)
+
+================ toutes familles : 74 paires C2 de test, 6732 paires benignes de test (30 tirages de calibration)
+  [controle raccourci] TLS seules : AUC test 0.991 (proche de 1 = suspect)
+  beaconing + reputation   mlp    calib 0.10 % : recall moy  48.6 % (min  45.9)  FPR moy 0.102 %  FPR<=0,1 % dans  57 % des tirages
+  beaconing + reputation   mlp    calib 0.05 % : recall moy  35.4 % (min   0.0)  FPR moy 0.054 %  FPR<=0,1 % dans  90 % des tirages
+      par famille : cobaltstrike=0%(n=1)  dns2tcp=27%(n=3)  dnscat2=20%(n=4)  dridex=80%(n=5)  iodine=0%(n=1)  neris=0%(n=23)  rbot=0%(n=3)  trickbot=71%(n=29)  virut=0%(n=5)
+  beaconing + reputation   mlp_x5 calib 0.10 % : recall moy  36.2 % (min  13.5)  FPR moy 0.105 %  FPR<=0,1 % dans  50 % des tirages
+  beaconing + reputation   mlp_x5 calib 0.05 % : recall moy  11.2 % (min   0.0)  FPR moy 0.053 %  FPR<=0,1 % dans  97 % des tirages
+  beaconing + reputation   gbm    calib 0.10 % : recall moy  64.0 % (min  54.1)  FPR moy 0.096 %  FPR<=0,1 % dans  57 % des tirages
+  beaconing + reputation   gbm    calib 0.05 % : recall moy  54.9 % (min  43.2)  FPR moy 0.065 %  FPR<=0,1 % dans  73 % des tirages
+  beaconing + reputation   gbm_x5 calib 0.10 % : recall moy  65.9 % (min  63.5)  FPR moy 0.119 %  FPR<=0,1 % dans  47 % des tirages
+  beaconing + reputation   gbm_x5 calib 0.05 % : recall moy  62.2 % (min  58.1)  FPR moy 0.065 %  FPR<=0,1 % dans  73 % des tirages
+      par famille : cobaltstrike=0%(n=1)  dns2tcp=59%(n=3)  dnscat2=94%(n=4)  dridex=100%(n=5)  iodine=100%(n=1)  neris=24%(n=23)  rbot=0%(n=3)  trickbot=100%(n=29)  virut=0%(n=5)
+      par famille : cobaltstrike=30%(n=1)  dns2tcp=78%(n=3)  dnscat2=100%(n=4)  dridex=100%(n=5)  iodine=100%(n=1)  neris=74%(n=23)  rbot=18%(n=3)  trickbot=100%(n=29)  virut=17%(n=5)

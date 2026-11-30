@@ -1,0 +1,18 @@
+﻿[*] chargement + correction des labels ...
+[*] agregation par paire (src <-> dst) + reputation ...
+    7,688 paires (>= 3 conn) : 172 C2 / 7516 benin
+
+paires test : 74 C2 / 3366 benin held-out (calib 3422)
+
+[@ FPR 0.1%] recall 48.6% (IC 38-60)  FPR reelle 0.059%
+    cobaltstrike   n=  1 recall=  0.0%
+    dns2tcp        n=  3 recall= 33.3%
+    dnscat2        n=  4 recall= 25.0%
+    dridex         n=  5 recall=100.0%
+    iodine         n=  1 recall=  0.0%
+    neris          n= 23 recall=  0.0%
+    rbot           n=  3 recall=  0.0%
+    trickbot       n= 29 recall=100.0%
+    virut          n=  5 recall=  0.0%
+
+[@ FPR 0.5%] recall 75.7% (IC 65-84)  FPR reelle 0.327%

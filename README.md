@@ -62,7 +62,7 @@ python p3_data_understanding/scripts/p3_suite.py
 - **Alerte < 5 s**
 - **Explicabilité SHAP**
 
-## ⚠️ Limites connues : raccourcis de dataset
+##  Limites connues : raccourcis de dataset
 
 Certaines colonnes permettent de reconnaître **la capture d'origine** plutôt que le **comportement C2**.
 Un modèle (surtout supervisé) peut les utiliser comme raccourci et afficher de bons scores trompeurs :
@@ -76,7 +76,7 @@ Un modèle (surtout supervisé) peut les utiliser comme raccourci et afficher de
 **Sprint 3** : entraîner et évaluer chaque modèle **avec et sans** ces colonnes, puis comparer.
 Détails : `docs/note_P5_corrections_imane.md` (section 3) et `p6_models/README.md`.
 
-## ⚠️ Sécurité & conformité
+##  Sécurité & conformité
 
 - Les PCAP de malware sont analysés **au niveau réseau uniquement** — **jamais exécutés**.
 - Les adresses IP sont **anonymisées** (hachage SHA-256 + sel) — loi 09-08 / RGPD.
