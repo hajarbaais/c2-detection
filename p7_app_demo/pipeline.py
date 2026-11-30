@@ -247,8 +247,18 @@ class C2Pipeline:
             m = (df["group"] == "dns").to_numpy()
             if m.any() and self._usable(df, gd["columns"], "gbm", "dns"):
                 s = self._gbm_ensemble_score(gd, to_matrix(df[m], gd["columns"]))
+                base = s > gd["threshold"]
                 out.loc[m, "gbm_score"] = s
-                out.loc[m, "gbm_alert"] = s > gd["threshold"]
+                # blocage de domaine (exp9) : une session est aussi alertee si son domaine parent a
+                # deja declenche une alerte plus tot (meme logique que le renseignement de menace)
+                if gd.get("domain_block") and "parent_domain" in df.columns:
+                    sub = df.loc[m, ["parent_domain", "ts_start"]].copy()
+                    sub["base"] = base
+                    first = sub[sub["base"] & sub["parent_domain"].notna()].groupby("parent_domain")["ts_start"].min()
+                    prop = np.nan_to_num(sub["parent_domain"].map(first).to_numpy(float), nan=np.inf)
+                    out.loc[m, "gbm_alert"] = base | (sub["ts_start"].to_numpy(float) >= prop)
+                else:
+                    out.loc[m, "gbm_alert"] = base
         gw = self.gbm.get("web")
         if gw is not None:
             web = df[df["group"] == "web"]
@@ -270,9 +280,10 @@ class C2Pipeline:
             g = web.groupby(["src_ip_hash", "dst_ip_hash"]).size()
             keys = g[g >= gw["minc"]].reset_index()[["src_ip_hash", "dst_ip_hash"]]
             P = pd.concat([P.reset_index(drop=True), keys.reset_index(drop=True)], axis=1)
-            X = np.nan_to_num(P[gw["columns"]].to_numpy("float32"), nan=0.0, posinf=0.0, neginf=0.0)
+            X = np.nan_to_num(P[gw["columns"]].to_numpy("float32"), nan=-1.0, posinf=0.0, neginf=0.0)
             s = self._gbm_ensemble_score(gw, X)
-            by_pair = {(r.src_ip_hash, r.dst_ip_hash): (sc, sc > gw["threshold"])
+            known = set(gw.get("known_c2", []))   # liste d'IOC : serveurs deja vus comme C2 au train
+            by_pair = {(r.src_ip_hash, r.dst_ip_hash): (sc, bool(sc > gw["threshold"] or r.dst_ip_hash in known))
                        for r, sc in zip(P.itertuples(), s)}
             keys = list(zip(web["src_ip_hash"], web["dst_ip_hash"]))
             out.loc[web.index, "gbm_score"] = [by_pair.get(k, (np.nan, False))[0] for k in keys]
