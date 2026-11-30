@@ -266,6 +266,10 @@ class C2Pipeline:
                 return
             if not len(P):
                 return
+            # attacher les cles (src, dst) de chaque paire (meme logique que pairs_with_keys d'exp8)
+            g = web.groupby(["src_ip_hash", "dst_ip_hash"]).size()
+            keys = g[g >= gw["minc"]].reset_index()[["src_ip_hash", "dst_ip_hash"]]
+            P = pd.concat([P.reset_index(drop=True), keys.reset_index(drop=True)], axis=1)
             X = np.nan_to_num(P[gw["columns"]].to_numpy("float32"), nan=0.0, posinf=0.0, neginf=0.0)
             s = self._gbm_ensemble_score(gw, X)
             by_pair = {(r.src_ip_hash, r.dst_ip_hash): (sc, sc > gw["threshold"])
