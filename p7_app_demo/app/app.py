@@ -32,12 +32,12 @@ sys.path.insert(0, str(REPO / "p7_app_demo"))
 import dashboard_lib as lib  # noqa: E402
 
 UPLOAD_DIR = Path(tempfile.gettempdir()) / "c2-uploads"
-C2_COLOR, NORMAL_COLOR, ONCE_COLOR = "#f43f5e", "#38bdf8", "#64748b"
-SEVERITY_COLORS = {"high": "#f43f5e", "medium": "#fb923c", "low": "#facc15"}
+C2_COLOR, NORMAL_COLOR, ONCE_COLOR = "#b23b3b", "#5a6b7a", "#9aa5b1"
+SEVERITY_COLORS = {"high": "#b23b3b", "medium": "#c0803f", "low": "#b9a24a"}
 SCORE_NAMES = {"iforest_score": "Score Isolation Forest", "ae_score": "Score autoencodeur",
                "lstm_score": "Score LSTM", "transformer_score": "Score Transformer", "final_score": "Score final"}
 
-st.set_page_config(page_title="Détection C2", page_icon="🛡️", layout="wide")
+st.set_page_config(page_title="Détection C2", layout="wide")
 
 # ---------------------------------------------------------------- style
 # Thème « console SOC » : fond bleu nuit, accent cyan, rouge = C2. Le thème Streamlit sombre est fixé dans
@@ -47,30 +47,21 @@ st.markdown("""
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
   :root {
-    --bg: #1c2740; --panel: rgba(46,61,92,.72); --panel-2: rgba(62,79,115,.6); --line: rgba(173,188,212,.24);
-    --text: #f1f5f9; --muted: #bcc8da; --accent: #22d3ee; --accent-2: #818cf8;
-    --c2: #f43f5e; --ok: #34d399; --warn: #fb923c; --info: #38bdf8;
+    --bg: #f6f7f9; --panel: #ffffff; --panel-2: #f1f3f5; --line: #e2e6ea;
+    --text: #1f2933; --muted: #6b7684; --accent: #3b5168; --accent-2: #3b5168;
+    --c2: #b23b3b; --ok: #4b7a52; --warn: #b5832f; --info: #5a6b7a;
   }
   html, body, .stApp, .stMarkdown, button, input, textarea {font-family: 'Inter', system-ui, sans-serif;}
-  .stApp {
-    background:
-      radial-gradient(1200px 500px at 85% -10%, rgba(34,211,238,.16), transparent 60%),
-      radial-gradient(900px 500px at -10% 10%, rgba(129,140,248,.16), transparent 60%),
-      linear-gradient(rgba(203,213,225,.05) 1px, transparent 1px) 0 0 / 100% 32px,
-      linear-gradient(90deg, rgba(203,213,225,.05) 1px, transparent 1px) 0 0 / 32px 100%,
-      var(--bg);
-  }
+  .stApp {background: var(--bg);}
   #MainMenu, footer {visibility: hidden;}
   header[data-testid="stHeader"] {background: transparent;}
   .block-container {padding-top: 1.4rem; padding-bottom: 2.5rem; max-width: 1440px;}
 
   /* ---------- barre latérale */
-  section[data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #26334f 0%, #1f2a44 100%); border-right: 1px solid var(--line);}
+  section[data-testid="stSidebar"] {background: var(--panel); border-right: 1px solid var(--line);}
   .c2-brand {display: flex; align-items: center; gap: .7rem; margin: .2rem 0 1rem 0;}
-  .c2-brand .logo {width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 1.2rem;
-    background: linear-gradient(135deg, rgba(34,211,238,.25), rgba(129,140,248,.25));
-    border: 1px solid rgba(34,211,238,.45); box-shadow: 0 0 18px rgba(34,211,238,.25);}
+  .c2-brand .logo {width: 38px; height: 38px; border-radius: 9px; display: grid; place-items: center;
+    font-size: .8rem; font-weight: 700; color: #fff; background: var(--accent);}
   .c2-brand .name {font-weight: 800; letter-spacing: .02em; font-size: 1.05rem; line-height: 1.1;}
   .c2-brand .tag {font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .12em;}
   .c2-legend {font-size: .84rem; line-height: 1.9; color: var(--muted);}
@@ -79,40 +70,29 @@ st.markdown("""
     vertical-align: middle;}
 
   /* ---------- en-tête */
-  .c2-hero {position: relative; overflow: hidden; padding: 1.5rem 1.7rem 1.2rem; border-radius: 20px;
-    margin-bottom: 1.2rem; border: 1px solid var(--line);
-    background: linear-gradient(135deg, rgba(34,211,238,.16), rgba(129,140,248,.12) 45%, rgba(244,63,94,.10)),
-                var(--panel);}
-  .c2-hero h1 {font-size: 2rem; font-weight: 800; margin: .25rem 0 .35rem 0; padding: 0; letter-spacing: -.02em;}
-  .c2-hero h1 .grad {background: linear-gradient(90deg, var(--accent), var(--accent-2) 55%, var(--c2));
-    -webkit-background-clip: text; background-clip: text; color: transparent;}
+  .c2-hero {position: relative; overflow: hidden; padding: 1.3rem 1.5rem 1.1rem; border-radius: 12px;
+    margin-bottom: 1.2rem; border: 1px solid var(--line); border-left: 4px solid var(--accent);
+    background: var(--panel);}
+  .c2-hero h1 {font-size: 1.7rem; font-weight: 700; margin: .25rem 0 .35rem 0; padding: 0;}
+  .c2-hero h1 .grad {color: var(--c2);}
   .c2-hero p {margin: 0; color: var(--muted); max-width: 760px;}
-  .c2-eyebrow {font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent);}
-  .c2-live {display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; background: var(--ok);
-    margin-right: .5rem; vertical-align: middle; animation: c2-ping 1.8s infinite;}
-  .c2-radar {position: absolute; right: -60px; top: -60px; width: 260px; height: 260px; border-radius: 50%;
-    border: 1px solid rgba(34,211,238,.20); pointer-events: none;
-    background:
-      radial-gradient(circle, transparent 0 30%, rgba(34,211,238,.12) 30.5% 31%, transparent 31.5% 55%,
-                      rgba(34,211,238,.12) 55.5% 56%, transparent 56.5%),
-      conic-gradient(from 0deg, rgba(34,211,238,.28), transparent 22%);
-    animation: c2-spin 6s linear infinite;}
+  .c2-eyebrow {font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);}
+  .c2-live {display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: var(--ok);
+    margin-right: .5rem; vertical-align: middle;}
+  .c2-radar {display: none;}
   .c2-pipe {display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: 1rem; position: relative;}
   .c2-step {font-size: .76rem; font-weight: 600; padding: .28rem .65rem; border-radius: 8px;
     background: var(--panel-2); border: 1px solid var(--line);}
   .c2-step small {color: var(--accent); font-family: 'JetBrains Mono', monospace; margin-right: .3rem; font-size: .7rem;}
   .c2-arrow {color: var(--muted); font-size: .8rem;}
   .c2-chip {display: inline-block; padding: .2rem .7rem; margin: .8rem .4rem 0 0; border-radius: 999px;
-    font-size: .78rem; font-weight: 600; border: 1px solid rgba(34,211,238,.35); background: rgba(34,211,238,.08);}
-  .c2-chip.warn {background: rgba(251,146,60,.12); border-color: rgba(251,146,60,.5);}
+    font-size: .78rem; font-weight: 600; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted);}
+  .c2-chip.warn {background: rgba(181,131,47,.10); border-color: rgba(181,131,47,.45); color: var(--warn);}
 
   /* ---------- cartes de chiffres clés */
   .c2-card {position: relative; overflow: hidden; padding: 1rem 1.15rem 1.05rem; border-radius: 16px; height: 100%;
     border: 1px solid var(--line); background: var(--panel); transition: transform .18s ease, border-color .18s ease;}
-  .c2-card:hover {transform: translateY(-2px); border-color: rgba(148,163,184,.32);}
   .c2-card::before {content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--k);}
-  .c2-card::after {content: ""; position: absolute; right: -30px; top: -30px; width: 110px; height: 110px;
-    border-radius: 50%; background: radial-gradient(circle, var(--k), transparent 70%); opacity: .14;}
   .c2-card.alert, .c2-card.bad {--k: var(--c2);}
   .c2-card.good {--k: var(--ok);}
   .c2-card.info {--k: var(--info);}
@@ -124,13 +104,13 @@ st.markdown("""
     margin-top: .45rem; letter-spacing: -.02em;}
   .c2-card .sub {font-size: .8rem; color: var(--muted); margin-top: .25rem;}
   .c2-bar {height: 6px; border-radius: 99px; background: rgba(148,163,184,.15); margin-top: .65rem; overflow: hidden;}
-  .c2-bar span {display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--k));}
+  .c2-bar span {display: block; height: 100%; border-radius: 99px; background: var(--k);}
 
   /* ---------- onglets */
   .stTabs [data-baseweb="tab-list"] {gap: .35rem; background: var(--panel); padding: .35rem; border-radius: 14px;
     border: 1px solid var(--line); width: fit-content;}
   .stTabs [data-baseweb="tab"] {height: 2.4rem; padding: 0 1rem; border-radius: 10px; font-weight: 600;}
-  .stTabs [aria-selected="true"] {background: rgba(34,211,238,.12); color: var(--accent);}
+  .stTabs [aria-selected="true"] {background: var(--panel-2); color: var(--c2);}
   .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {display: none;}
 
   /* ---------- détail */
@@ -140,11 +120,9 @@ st.markdown("""
   .c2-verdict {display: flex; align-items: center; gap: .8rem; padding: 1rem 1.15rem;
     border-radius: 14px; margin-bottom: .9rem; font-size: 1.02rem;}
   .c2-verdict .ring {flex: none; width: 14px; height: 14px; border-radius: 50%;}
-  .c2-verdict.alert {background: linear-gradient(90deg, rgba(244,63,94,.18), rgba(244,63,94,.05));
-    border: 1px solid rgba(244,63,94,.5); box-shadow: 0 0 28px rgba(244,63,94,.12);}
-  .c2-verdict.alert .ring {background: var(--c2); animation: c2-ping-red 1.6s infinite;}
-  .c2-verdict.normal {background: linear-gradient(90deg, rgba(52,211,153,.15), rgba(52,211,153,.04));
-    border: 1px solid rgba(52,211,153,.45);}
+  .c2-verdict.alert {background: rgba(178,59,59,.07); border: 1px solid rgba(178,59,59,.4);}
+  .c2-verdict.alert .ring {background: var(--c2);}
+  .c2-verdict.normal {background: rgba(75,122,82,.07); border: 1px solid rgba(75,122,82,.4);}
   .c2-verdict.normal .ring {background: var(--ok);}
   .c2-facts {display: grid; grid-template-columns: max-content 1fr; font-size: .9rem;
     border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--panel);}
@@ -152,15 +130,15 @@ st.markdown("""
   .c2-facts .k {color: var(--muted);}
   .c2-facts .v {font-family: 'JetBrains Mono', monospace; font-size: .84rem; word-break: break-all;}
   .c2-mitre {display: inline-flex; align-items: center; gap: .4rem; margin: .25rem .4rem .25rem 0; padding: .35rem .7rem;
-    border-radius: 10px; background: rgba(129,140,248,.10); border: 1px solid rgba(129,140,248,.4); font-size: .84rem;}
-  .c2-mitre a {text-decoration: none; font-weight: 700; color: var(--accent-2); font-family: 'JetBrains Mono', monospace;}
+    border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); font-size: .84rem;}
+  .c2-mitre a {text-decoration: none; font-weight: 700; color: var(--accent); font-family: 'JetBrains Mono', monospace;}
   .c2-sev {display: inline-block; padding: .12rem .6rem; border-radius: 999px; color: #1c2740;
     font-size: .72rem; font-weight: 800; margin-left: .2rem; text-transform: uppercase; letter-spacing: .05em;}
-  .c2-card {box-shadow: 0 4px 18px rgba(8,15,30,.25);}
+  .c2-card {box-shadow: 0 1px 2px rgba(16,24,40,.06);}
   .c2-timer {display: inline-flex; align-items: center; gap: .5rem; margin-top: .4rem; padding: .45rem .8rem;
     border-radius: 10px; font-size: .86rem; border: 1px solid var(--line); background: var(--panel);}
   .c2-timer.good {border-color: rgba(52,211,153,.45);}
-  .c2-timer.bad {border-color: rgba(244,63,94,.5);}
+  .c2-timer.bad {border-color: rgba(178,59,59,.5);}
   .c2-timer b {font-family: 'JetBrains Mono', monospace;}
   .c2-empty {text-align: center; padding: 3rem 1rem; border: 1px dashed var(--line); border-radius: 18px;
     background: var(--panel); color: var(--muted);}
@@ -226,7 +204,7 @@ def run_timed(fn, *args, **kwargs) -> dict:
 
 
 # ---------------------------------------------------------------- barre latérale : source
-st.sidebar.markdown('<div class="c2-brand"><div class="logo">🛡️</div><div><div class="name">C2 Sentinel</div>'
+st.sidebar.markdown('<div class="c2-brand"><div class="logo">C2</div><div><div class="name">C2 Sentinel</div>'
                     '<div class="tag">Détection Command &amp; Control</div></div></div>', unsafe_allow_html=True)
 st.sidebar.caption("Détection de trafic Command & Control par apprentissage automatique.")
 source = st.sidebar.radio("Source des données",
@@ -300,9 +278,9 @@ with st.sidebar.expander("Chaîne de traitement"):
 # ---------------------------------------------------------------- en-tête
 res = st.session_state.get("res")
 label = st.session_state.get("res_label", "")
-chips = f'<span class="c2-chip">📂 {esc(label)}</span>' if label and not (res or {}).get("simulated") else ""
+chips = f'<span class="c2-chip">{esc(label)}</span>' if label and not (res or {}).get("simulated") else ""
 if res is not None and res.get("simulated"):
-    chips += '<span class="c2-chip warn">🧪 Données simulées</span>'
+    chips += '<span class="c2-chip warn">Données simulées</span>'
 PIPE_STEPS = [("P2", "Sessions"), ("P4·P5", "Features"), ("P6", "Détecteurs"), ("P7.3", "Alertes + MITRE"),
               ("P7.2", "SHAP")]
 pipe_html = '<span class="c2-arrow">→</span>'.join(
@@ -316,12 +294,12 @@ st.markdown(f'<div class="c2-hero"><div class="c2-radar"></div>'
             f'<div class="c2-pipe">{pipe_html}</div>{chips}</div>', unsafe_allow_html=True)
 
 if res is None:
-    st.markdown('<div class="c2-empty"><div class="big">📡</div><b>Aucune analyse pour l\'instant</b><br>'
+    st.markdown('<div class="c2-empty"><b>Aucune analyse pour l\'instant</b><br>'
                 'Choisir une source dans la barre latérale, puis cliquer sur « Analyser ».</div>',
                 unsafe_allow_html=True)
     st.stop()
 if res.get("simulated"):
-    st.caption("🧪 Domaines fictifs (.example / .test), scores et explications inventés : "
+    st.caption("Domaines fictifs (.example / .test), scores et explications inventés : "
                "sert à présenter l'interface sans les données ni les modèles.")
 
 table = lib.sessions_table(res)
@@ -333,20 +311,20 @@ ok = lib.latency_ok(timings)
 
 # ---------------------------------------------------------------- chiffres clés
 k1, k2, k3, k4 = st.columns(4)
-k1.markdown(card("Sessions analysées", fmt_int(stats["sessions"]), "connexions DNS / web", "info", "🌐"),
+k1.markdown(card("Sessions analysées", fmt_int(stats["sessions"]), "connexions DNS / web", "info"),
             unsafe_allow_html=True)
-k2.markdown(card("Alertes C2", fmt_int(stats["alerts"]), f"{stats['alert_pct']:.1f} % des sessions", "alert", "🚨",
+k2.markdown(card("Alertes C2", fmt_int(stats["alerts"]), f"{stats['alert_pct']:.1f} % des sessions", "alert",
                  progress=stats["alert_pct"] / 100), unsafe_allow_html=True)
 k3.markdown(card("Sévérité haute", fmt_int(stats["high"]),
-                 f"{stats['medium']} moyenne · {stats['low']} faible", "alert", "🔥"),
+                 f"{stats['medium']} moyenne · {stats['low']} faible", "alert"),
             unsafe_allow_html=True)
 k4.markdown(card("Temps de détection", f"{total:.2f} s",
-                 f"{'✅ respecté' if ok else '❌ dépassé'} · objectif &lt; {lib.LATENCY_TARGET_S:.0f} s",
-                 "good" if ok else "bad", "⏱️", progress=total / lib.LATENCY_TARGET_S),
+                 f"{'respecté' if ok else 'dépassé'} · objectif &lt; {lib.LATENCY_TARGET_S:.0f} s",
+                 "good" if ok else "bad", progress=total / lib.LATENCY_TARGET_S),
             unsafe_allow_html=True)
 st.write("")
 
-tab_inv, tab_overview, tab_perf = st.tabs(["🔎 Investigation", "📊 Vue d'ensemble", "⏱️ Performance"])
+tab_inv, tab_overview, tab_perf = st.tabs(["Investigation", "Vue d'ensemble", "Performance"])
 
 # ================================================================ onglet 1 : investigation
 with tab_inv:
@@ -415,7 +393,7 @@ with tab_inv:
             res.setdefault("shap_times", {})[str(selected["session_id"])] = shap_s
     if alert and shap_s is None:
         shap_s = res.get("shap_times", {}).get(str(selected["session_id"]))
-    st.markdown('<div class="c2-section">🔍 Détail de la session</div>', unsafe_allow_html=True)
+    st.markdown('<div class="c2-section">Détail de la session</div>', unsafe_allow_html=True)
     if not rows:
         st.caption("Aucune ligne sélectionnée : affichage de la première session de la liste.")
     left, right = st.columns([2, 3], gap="large")
@@ -485,9 +463,9 @@ with tab_inv:
         if selected["alerte"] and shap_s is not None:
             alert_total = total + shap_s
             good = alert_total < lib.LATENCY_TARGET_S
-            st.markdown(f'<div class="c2-timer {"good" if good else "bad"}">⏱️ Détection <b>{total:.2f} s</b> + '
+            st.markdown(f'<div class="c2-timer {"good" if good else "bad"}">Détection <b>{total:.2f} s</b> + '
                         f'explication <b>{shap_s:.2f} s</b> = <b>{alert_total:.2f} s</b> '
-                        f'{"✅" if good else "❌"} objectif &lt; {lib.LATENCY_TARGET_S:.0f} s par alerte</div>',
+                        f'({"objectif respecté" if good else "objectif dépassé"} &lt; {lib.LATENCY_TARGET_S:.0f} s par alerte)</div>',
                         unsafe_allow_html=True)
 
 # ================================================================ onglet 2 : vue d'ensemble
@@ -550,22 +528,22 @@ with tab_overview:
 with tab_perf:
     p1, p2, p3 = st.columns(3)
     p1.markdown(card("Temps de détection", f"{total:.2f} s",
-                     f"objectif &lt; {lib.LATENCY_TARGET_S:.0f} s · {'respecté ✅' if ok else 'dépassé ❌'}",
-                     "good" if ok else "bad", "⏱️", progress=total / lib.LATENCY_TARGET_S), unsafe_allow_html=True)
+                     f"objectif &lt; {lib.LATENCY_TARGET_S:.0f} s · {'respecté' if ok else 'dépassé'}",
+                     "good" if ok else "bad", progress=total / lib.LATENCY_TARGET_S), unsafe_allow_html=True)
     p2.markdown(card("Chargement des modèles", f"{timings.get('load_models', 0):.2f} s",
-                     "une seule fois au démarrage du serveur", "info", "📦"), unsafe_allow_html=True)
+                     "une seule fois au démarrage du serveur", "info"), unsafe_allow_html=True)
     shap_times = list(res.get("shap_times", {}).values())
     if shap_times:
         worst = total + max(shap_times)
         p3.markdown(card("Explication SHAP (au clic)", f"{sum(shap_times) / len(shap_times):.2f} s",
                          f"moyenne sur {len(shap_times)} alerte(s) ouverte(s) · pire alerte + explication "
-                         f"{worst:.2f} s {'✅' if worst < lib.LATENCY_TARGET_S else '❌'}",
-                         "good" if worst < lib.LATENCY_TARGET_S else "bad", "🧠",
+                         f"{worst:.2f} s {'(ok)' if worst < lib.LATENCY_TARGET_S else '(dépassé)'}",
+                         "good" if worst < lib.LATENCY_TARGET_S else "bad",
                          progress=worst / lib.LATENCY_TARGET_S), unsafe_allow_html=True)
     else:
         p3.markdown(card("Explication SHAP (au clic)", "—",
                          "calculée quand on ouvre une alerte" if not res.get("simulated") else "incluse (démo)",
-                         "info", "🧠"), unsafe_allow_html=True)
+                         "info"), unsafe_allow_html=True)
     st.write("")
     tf = lib.timings_frame(timings)
     if not tf.empty:
@@ -581,6 +559,6 @@ with tab_perf:
 # ---------------------------------------------------------------- export
 if res["alerts"]:
     st.sidebar.divider()
-    st.sidebar.download_button("⬇️ Télécharger les alertes (JSON)",
+    st.sidebar.download_button("Télécharger les alertes (JSON)",
                                json.dumps(res["alerts"], indent=2, default=str),
                                file_name="alertes_c2.json", mime="application/json", width="stretch")

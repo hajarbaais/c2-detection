@@ -1,11 +1,12 @@
-# Thème du tableau de bord P7 (lu quand on lance `streamlit run p7_app_demo/app/app.py` depuis la racine du dépôt)
+# Theme du tableau de bord P7 (lu quand on lance `streamlit run p7_app_demo/app/app.py` depuis la racine du depot)
+# Theme clair et sobre : fond clair, texte sombre, une seule couleur d'alerte (rouge), gris pour le reste.
 [theme]
-base = "dark"
-primaryColor = "#22d3ee"
-backgroundColor = "#1c2740"
-secondaryBackgroundColor = "#2a3754"
-textColor = "#f1f5f9"
-borderColor = "#3d4d70"
+base = "light"
+primaryColor = "#b23b3b"
+backgroundColor = "#f6f7f9"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#1f2933"
+borderColor = "#e2e6ea"
 
 [browser]
 gatherUsageStats = false

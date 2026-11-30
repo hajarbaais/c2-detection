@@ -113,7 +113,7 @@ def sessions_table(res: dict) -> pd.DataFrame:
 
 def row_style(row: pd.Series) -> list[str]:
     """Styler pandas : ligne en rouge si la session est en alerte."""
-    css = "background-color: rgba(244,63,94,.20); color: #ffc2cc; font-weight: 600" if row.get("alerte") else ""
+    css = "background-color: rgba(178,59,59,.12); color: #8a2b2b; font-weight: 600" if row.get("alerte") else ""
     return [css] * len(row)
 
 
@@ -154,7 +154,7 @@ FEATURE_LABELS = {
     "duration": "Durée de la session",
 }
 
-SEVERITY_BADGES = {"high": "🔴 haute", "medium": "🟠 moyenne", "low": "🟡 faible", "": "—"}
+SEVERITY_BADGES = {"high": "haute", "medium": "moyenne", "low": "faible", "": "—"}
 
 
 def feature_label(name: str) -> str:
