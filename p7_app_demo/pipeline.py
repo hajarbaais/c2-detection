@@ -307,6 +307,11 @@ class C2Pipeline:
 
     def _shap_scorers(self, group: str):
         """Yield triggering scores in order of priority for the three JSON slots."""
+        gd = self.gbm.get("dns")
+        if group == "dns" and gd is not None:   # detecteur de Salma : SHAP sur les features DNS par session
+            def gbm_dns_score(rows):
+                return self._gbm_ensemble_score(gd, to_matrix(rows, gd["columns"]))
+            yield "gbm_alert", gd["columns"], gbm_dns_score
         if self.autoencoder and group in self.autoencoder["groups"]:
             bundle = self.autoencoder["groups"][group]
 
@@ -408,7 +413,7 @@ class C2Pipeline:
             return time.perf_counter() - t0
         targets = verdicts.assign(alert=wanted.astype("int8"))
         sequence_explanations = self.sequence_models.explain(targets) if self.sequence_models else {}
-        model_flags = targets.columns.intersection(["ae_alert", "iforest_alert"])
+        model_flags = targets.columns.intersection(["gbm_alert", "ae_alert", "iforest_alert"])
         explainable = wanted & targets[model_flags].any(axis=1)
         explainable &= ~ids.isin(sequence_explanations)
         explanations = {}
