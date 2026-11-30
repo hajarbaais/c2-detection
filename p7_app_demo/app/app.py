@@ -426,12 +426,18 @@ with tab_inv:
     with right:
         st.markdown('<div class="c2-section">Pourquoi ? Explication SHAP</div>', unsafe_allow_html=True)
         shap = lib.shap_frame(alert)
+        pair_shap = False
+        if shap.empty and selected["alerte"]:
+            shap = lib.pair_shap_frame(selected["session_id"])   # web : SHAP par paire precalcule (Farah)
+            pair_shap = not shap.empty
         if not selected["alerte"]:
             st.caption("Les explications sont calculées pour les sessions en alerte.")
         elif shap.empty:
             st.info("Pas d'explication SHAP pour cette alerte : elle vient seulement des règles, "
                     "ou aucune session bénigne de référence n'existe pour ce groupe (P7.2).")
         else:
+            if pair_shap:
+                st.caption("Explication au niveau de la **paire** machine↔serveur (le modèle web décide par paire).")
             st.markdown(lib.explain_sentence(shap))
             shap = shap.assign(feature=shap["name"].map(lib.feature_label),
                                valeur=shap["value"].map(lambda v: "" if pd.isna(v) else f"{v:g}"))

@@ -8,6 +8,7 @@ contrôle les fichiers déposés et fournit des données SIMULÉES pour le mode 
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import uuid
 from pathlib import Path
@@ -143,6 +144,51 @@ def shap_frame(alert: dict | None) -> pd.DataFrame:
     if df.empty:
         return df
     df["impact"] = df["impact"].astype(float)
+    df["sens"] = np.where(df["impact"] >= 0, "vers C2", "vers normal")
+    return df.reindex(df["impact"].abs().sort_values(ascending=False).index).reset_index(drop=True)
+
+
+# SHAP par PAIRE (web) precalcule par Farah : sidecar hors-ligne (experiments/shap_pair_local/)
+_PAIR_SHAP_DIR = Path(__file__).resolve().parents[2] / "experiments" / "shap_pair_local"
+
+
+@functools.lru_cache(maxsize=1)
+def _pair_shap_tables():
+    """Charge le sidecar SHAP par paire : (session_id -> pair_key, pair_key -> explication)."""
+    try:
+        smap = pd.read_csv(_PAIR_SHAP_DIR / "shap_pair_session_map.csv", usecols=["pair_key", "session_id"])
+        expl = pd.read_csv(_PAIR_SHAP_DIR / "shap_pair_alert_explanations.csv").drop_duplicates("pair_key")
+    except Exception:
+        return None, None
+    sess2pair = dict(zip(smap["session_id"].astype(str), smap["pair_key"].astype(str)))
+    expl.index = expl["pair_key"].astype(str)
+    return sess2pair, expl
+
+
+def pair_shap_frame(session_id) -> pd.DataFrame:
+    """Explication SHAP d'une session WEB via sa paire (sidecar precalcule de Farah).
+
+    Le modele web decide au niveau de la paire machine<->serveur : on affiche l'explication de la paire
+    a laquelle appartient la session. Même format que shap_frame (name, value, impact, sens)."""
+    sess2pair, expl = _pair_shap_tables()
+    cols = ["name", "value", "impact", "sens"]
+    if sess2pair is None:
+        return pd.DataFrame(columns=cols)
+    pk = sess2pair.get(str(session_id))
+    if pk is None or pk not in expl.index:
+        return pd.DataFrame(columns=cols)
+    row = expl.loc[pk]
+    rows = []
+    for i in range(1, 6):
+        name = row.get(f"pair_top{i}_feature")
+        if name is None or (isinstance(name, float) and np.isnan(name)) or name == "":
+            continue
+        imp = row.get(f"pair_top{i}_shap")
+        rows.append({"name": str(name), "value": row.get(f"pair_top{i}_value"),
+                     "impact": float(imp) if imp == imp else 0.0})   # imp==imp : écarte NaN
+    df = pd.DataFrame(rows, columns=["name", "value", "impact"])
+    if df.empty:
+        return df
     df["sens"] = np.where(df["impact"] >= 0, "vers C2", "vers normal")
     return df.reindex(df["impact"].abs().sort_values(ascending=False).index).reset_index(drop=True)
 
