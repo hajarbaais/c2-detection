@@ -1,0 +1,134 @@
+{
+  "branch": "feature/farah-shap-alerts",
+  "decision_unit": "source-destination pair, as in Exp11",
+  "pair_model": {
+    "test_pairs_explained": 6776,
+    "c2_pairs": 44,
+    "benign_pairs": 6732,
+    "features": [
+      "n_conn",
+      "iat_cv",
+      "beacon_score",
+      "size_cv",
+      "size_mean",
+      "dur_cv",
+      "span_h",
+      "dst_rep"
+    ],
+    "ensemble_members": [
+      {
+        "seed": 42,
+        "n_iter": 600,
+        "max_additivity_error": 1.3813740817880671e-08
+      },
+      {
+        "seed": 43,
+        "n_iter": 190,
+        "max_additivity_error": 1.4467061326683961e-08
+      },
+      {
+        "seed": 44,
+        "n_iter": 600,
+        "max_additivity_error": 1.1118327369885606e-08
+      },
+      {
+        "seed": 45,
+        "n_iter": 320,
+        "max_additivity_error": 1.3411931121254383e-08
+      },
+      {
+        "seed": 46,
+        "n_iter": 600,
+        "max_additivity_error": 1.6710993477886404e-08
+      }
+    ],
+    "threshold_note": "No single threshold is persisted; Exp11 reports 30 calibration draws. SHAP explains scores, not a fabricated alert verdict."
+  },
+  "doh_model": {
+    "all_sessions_explained": 1336,
+    "comparison_sessions": 1038,
+    "features": [
+      "lb",
+      "lr",
+      "duration",
+      "n_events",
+      "b_per_ev",
+      "r_per_ev",
+      "up_down",
+      "rate",
+      "ev_rate",
+      "seq_log_dt_mean",
+      "seq_log_dt_std",
+      "seq_log_dt_max",
+      "seq_log_size_mean",
+      "seq_log_size_std",
+      "seq_log_size_max",
+      "seq_log_resp_size_mean",
+      "seq_log_resp_size_std",
+      "seq_log_resp_size_max",
+      "seq_direction_mean",
+      "seq_direction_std",
+      "seq_direction_max",
+      "seq_is_dns_mean",
+      "seq_is_dns_std",
+      "seq_is_dns_max",
+      "seq_is_nxdomain_mean",
+      "seq_is_nxdomain_std",
+      "seq_is_nxdomain_max",
+      "seq_n_steps"
+    ],
+    "ensemble_members": [
+      {
+        "seed": 42,
+        "n_iter": 600,
+        "max_additivity_error": 1.0160048968810287e-08
+      },
+      {
+        "seed": 43,
+        "n_iter": 600,
+        "max_additivity_error": 9.114466958948242e-09
+      },
+      {
+        "seed": 44,
+        "n_iter": 600,
+        "max_additivity_error": 9.07490799173516e-09
+      },
+      {
+        "seed": 45,
+        "n_iter": 600,
+        "max_additivity_error": 1.2651873770863631e-08
+      },
+      {
+        "seed": 46,
+        "n_iter": 600,
+        "max_additivity_error": 9.39757893725357e-09
+      }
+    ],
+    "aggregation": "Per-pair maximum score; local explanation points to the argmax session and its split."
+  },
+  "known_c2_rule": {
+    "known_destination_count": 2177,
+    "test_pairs_flagged": 4,
+    "test_c2_pairs_flagged": 4,
+    "test_benign_pairs_flagged": 0,
+    "explanation": "Rule reason is stored separately; no SHAP values are assigned to it."
+  },
+  "additivity_max_error": {
+    "pair": 1.6710993477886404e-08,
+    "doh": 1.2651873770863631e-08
+  },
+  "outputs": [
+    "shap_pair_local.csv",
+    "shap_pair_session_map.csv",
+    "shap_doh_session_local.csv",
+    "shap_pair_alert_explanations.csv",
+    "shap_pair_example_1.svg",
+    "shap_pair_example_2.svg",
+    "shap_pair_example_3.svg"
+  ],
+  "limitations": [
+    "Local explanations describe model scores. Exp11 has no single persisted deployment threshold, so the report does not invent per-pair verdicts.",
+    "DoH max selection is over all dataset splits as implemented in Exp11; the reported source split makes this visible.",
+    "The known-C2 rule is a separate reason code and is not a learned feature attribution."
+  ]
+}
