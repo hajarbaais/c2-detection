@@ -1,0 +1,24 @@
+﻿
+================ virut : vrai C&C ? (flux 'CC' des .binetflow)
+  paires virut (>= 3 conn) : 7 ; dont paires avec au moins un flux 'CC' : 2 ; avec un flux 'Botnet' (non CC) : 7
+  dont paires virut de TEST : 5 ; avec flux 'CC' : 2
+  sessions web virut : 73 ; sur une paire 'CC' : 7
+
+=== paire virut C&C (test) : 3 sessions
+session_type  dst_port server_name  orig_bytes  resp_bytes   duration  n_events     ts_start split
+        http        80         NaN      6234.0      9900.0 102.554863         7 1.313420e+09 train
+        http        80         NaN      8080.0     10898.0 123.610806         9 1.313584e+09  test
+        http        80         NaN      6220.0      9900.0 112.156097         7 1.313422e+09  test
+  serveur deja vu comme C2 au train : True (virut : True) ; serveur vu dans le benin : False
+  autres paires de la meme machine : 52 (labels C2 : 52, splits : {'test': 28, 'train': 20, 'val': 5})
+  port 80 : 262 sessions benignes web sur ce port ; C2 sur ce port : 2558
+
+=== paire virut C&C (test) : 4 sessions
+session_type  dst_port server_name  orig_bytes  resp_bytes    duration  n_events     ts_start split
+        http        80         NaN      4276.0      1328.0  584.352846        10 1.313420e+09 train
+        http        80         NaN      3818.0    449812.0 1699.258599         8 1.313584e+09  test
+        http        80         NaN       490.0    208897.0    1.448472         1 1.313426e+09  test
+        http        80         NaN      5166.0    674153.0 2356.705037        10 1.313422e+09  test
+  serveur deja vu comme C2 au train : True (virut : True) ; serveur vu dans le benin : False
+  autres paires de la meme machine : 52 (labels C2 : 52, splits : {'test': 28, 'train': 20, 'val': 5})
+  port 80 : 262 sessions benignes web sur ce port ; C2 sur ce port : 2558

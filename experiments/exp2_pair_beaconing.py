@@ -45,6 +45,7 @@ def build_pairs(web, dst_rep):
         dur = g["duration"].to_numpy(float)
         _, beac = periodicity(ts) if len(ts) >= 10 else (np.nan, 0.0)
         rows.append(dict(
+            src_ip_hash=s_, dst_ip_hash=d_,   # cles de la paire (pour re-mapper vers les sessions au pipeline)
             n_conn=len(g),
             iat_cv=float(dt.std() / dt.mean()) if len(dt) and dt.mean() > 0 else 0.0,
             iat_median=float(np.median(dt)) if len(dt) else 0.0,

@@ -1,0 +1,53 @@
+﻿
+================ virut : vrai C&C ? (flux 'CC' des .binetflow)
+  paires virut (>= 3 conn) : 7 ; dont paires avec au moins un flux 'CC' : 2 ; avec un flux 'Botnet' (non CC) : 7
+  dont paires virut de TEST : 5 ; avec flux 'CC' : 2
+  sessions web virut : 73 ; sur une paire 'CC' : 7
+
+================ WEB perimetre declare : 47 paires C2 de test
+  A0 base (exp6)                           calib 0.05 %  paire :  80.4 % (min  76.6) FPR 0.062 %  |  paire OU DoH :  83.4 % (min  80.9) FPR 0.065 % (max 0.357)
+  A0 base (exp6)                           calib 0.10 %  paire :  88.5 % (min  76.6) FPR 0.126 %  |  paire OU DoH :  88.8 % (min  80.9) FPR 0.129 % (max 0.416)
+  A1 sans iat_median                       calib 0.05 %  paire :  81.9 % (min  78.7) FPR 0.051 %  |  paire OU DoH :  83.4 % (min  80.9) FPR 0.053 % (max 0.149)
+  A1 sans iat_median                       calib 0.10 %  paire :  88.7 % (min  78.7) FPR 0.128 %  |  paire OU DoH :  88.8 % (min  80.9) FPR 0.130 % (max 0.386)
+  A2 sans iat_median + monotone            calib 0.05 %  paire :  81.6 % (min  76.6) FPR 0.058 %  |  paire OU DoH :  83.4 % (min  80.9) FPR 0.061 % (max 0.208)
+      par famille (OU DoH) : dns2tcp=100%  dnscat2=100%  dridex=100%  iodine=100%  trickbot=90%  virut=0%
+  A2 sans iat_median + monotone            calib 0.10 %  paire :  88.7 % (min  78.7) FPR 0.109 %  |  paire OU DoH :  88.9 % (min  80.9) FPR 0.109 % (max 0.327)
+  A3 sans iat_median/size_mean + monotone  calib 0.05 %  paire :  74.7 % (min  68.1) FPR 0.060 %  |  paire OU DoH :  82.6 % (min  80.9) FPR 0.063 % (max 0.208)
+  A3 sans iat_median/size_mean + monotone  calib 0.10 %  paire :  85.1 % (min  74.5) FPR 0.111 %  |  paire OU DoH :  87.9 % (min  80.9) FPR 0.114 % (max 0.297)
+
+================ WEB declare + virut relabellise (CC) : 44 paires C2 de test
+  A0 base (exp6)                           calib 0.05 %  paire :  88.7 % (min  84.1) FPR 0.058 %  |  paire OU DoH :  90.3 % (min  86.4) FPR 0.061 % (max 0.297)
+  A0 base (exp6)                           calib 0.10 %  paire :  95.3 % (min  93.2) FPR 0.132 %  |  paire OU DoH :  95.5 % (min  95.5) FPR 0.135 % (max 0.416)
+  A1 sans iat_median                       calib 0.05 %  paire :  92.0 % (min  84.1) FPR 0.050 %  |  paire OU DoH :  93.3 % (min  86.4) FPR 0.052 % (max 0.208)
+  A1 sans iat_median                       calib 0.10 %  paire :  95.5 % (min  95.5) FPR 0.119 %  |  paire OU DoH :  95.5 % (min  95.5) FPR 0.119 % (max 0.386)
+  A2 sans iat_median + monotone            calib 0.05 %  paire :  95.5 % (min  95.5) FPR 0.051 %  |  paire OU DoH :  95.5 % (min  95.5) FPR 0.051 % (max 0.267)
+      par famille (OU DoH) : dns2tcp=100%  dnscat2=100%  dridex=100%  iodine=100%  trickbot=100%  virut=0%
+  A2 sans iat_median + monotone            calib 0.10 %  paire :  95.5 % (min  95.5) FPR 0.115 %  |  paire OU DoH :  95.5 % (min  95.5) FPR 0.115 % (max 0.267)
+  A3 sans iat_median/size_mean + monotone  calib 0.05 %  paire :  86.6 % (min  70.5) FPR 0.061 %  |  paire OU DoH :  92.7 % (min  86.4) FPR 0.062 % (max 0.297)
+  A3 sans iat_median/size_mean + monotone  calib 0.10 %  paire :  94.8 % (min  93.2) FPR 0.126 %  |  paire OU DoH :  95.5 % (min  95.5) FPR 0.126 % (max 0.297)
+
+================ WEB declare sans virut : 42 paires C2 de test
+  A0 base (exp6)                           calib 0.05 %  paire :  92.9 % (min  88.1) FPR 0.058 %  |  paire OU DoH :  94.6 % (min  90.5) FPR 0.061 % (max 0.297)
+  A0 base (exp6)                           calib 0.10 %  paire :  99.8 % (min  97.6) FPR 0.132 %  |  paire OU DoH : 100.0 % (min 100.0) FPR 0.135 % (max 0.416)
+  A1 sans iat_median                       calib 0.05 %  paire :  96.4 % (min  88.1) FPR 0.050 %  |  paire OU DoH :  97.8 % (min  90.5) FPR 0.052 % (max 0.208)
+  A1 sans iat_median                       calib 0.10 %  paire : 100.0 % (min 100.0) FPR 0.119 %  |  paire OU DoH : 100.0 % (min 100.0) FPR 0.119 % (max 0.386)
+  A2 sans iat_median + monotone            calib 0.05 %  paire : 100.0 % (min 100.0) FPR 0.051 %  |  paire OU DoH : 100.0 % (min 100.0) FPR 0.051 % (max 0.267)
+      par famille (OU DoH) : dns2tcp=100%  dnscat2=100%  dridex=100%  iodine=100%  trickbot=100%
+  A2 sans iat_median + monotone            calib 0.10 %  paire : 100.0 % (min 100.0) FPR 0.115 %  |  paire OU DoH : 100.0 % (min 100.0) FPR 0.115 % (max 0.267)
+  A3 sans iat_median/size_mean + monotone  calib 0.05 %  paire :  90.7 % (min  73.8) FPR 0.061 %  |  paire OU DoH :  97.1 % (min  90.5) FPR 0.062 % (max 0.297)
+  A3 sans iat_median/size_mean + monotone  calib 0.10 %  paire :  99.3 % (min  97.6) FPR 0.126 %  |  paire OU DoH : 100.0 % (min 100.0) FPR 0.126 % (max 0.297)
+
+================ WEB toutes familles : 74 paires C2 de test
+  A0 base (exp6)                           calib 0.05 %  paire :  62.2 % (min  58.1) FPR 0.065 %  |  paire OU DoH :  64.2 % (min  62.2) FPR 0.068 % (max 0.208)
+  A0 base (exp6)                           calib 0.10 %  paire :  65.9 % (min  63.5) FPR 0.119 %  |  paire OU DoH :  67.2 % (min  64.9) FPR 0.122 % (max 0.327)
+  A1 sans iat_median                       calib 0.05 %  paire :  80.5 % (min  78.4) FPR 0.072 %  |  paire OU DoH :  81.2 % (min  79.7) FPR 0.075 % (max 0.297)
+  A1 sans iat_median                       calib 0.10 %  paire :  83.2 % (min  82.4) FPR 0.139 %  |  paire OU DoH :  83.2 % (min  82.4) FPR 0.142 % (max 0.327)
+  A2 sans iat_median + monotone            calib 0.05 %  paire :  62.5 % (min  59.5) FPR 0.056 %  |  paire OU DoH :  67.6 % (min  67.6) FPR 0.059 % (max 0.149)
+      par famille (OU DoH) : cobaltstrike=0%  dns2tcp=100%  dnscat2=100%  dridex=100%  iodine=100%  neris=35%  rbot=0%  trickbot=100%  virut=0%
+  A2 sans iat_median + monotone            calib 0.10 %  paire :  66.7 % (min  62.2) FPR 0.110 %  |  paire OU DoH :  68.3 % (min  67.6) FPR 0.113 % (max 0.357)
+  A3 sans iat_median/size_mean + monotone  calib 0.05 %  paire :  47.7 % (min  43.2) FPR 0.053 %  |  paire OU DoH :  55.9 % (min  51.4) FPR 0.056 % (max 0.149)
+  A3 sans iat_median/size_mean + monotone  calib 0.10 %  paire :  48.7 % (min  48.6) FPR 0.116 %  |  paire OU DoH :  56.8 % (min  56.8) FPR 0.119 % (max 0.327)
+
+================ DNS, validation croisee groupee par fichier (42 attaques)
+  gbm     calib 0.10 % : recall  97.6 % (41/42)   FPR 0.037 % (34/90936)   |  + blocage du domaine : recall 100.0 % (42/42)   FPR 0.055 % (50/90936)
+  gbm     calib 0.05 % : recall  97.6 % (41/42)   FPR 0.029 % (26/90936)   |  + blocage du domaine : recall 100.0 % (42/42)   FPR 0.055 % (50/90936)
