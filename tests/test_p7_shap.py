@@ -97,6 +97,16 @@ def test_explain_on_demand_only_computes_the_requested_alert(tmp_path, monkeypat
     assert calls == [["both"]]
 
 
+def test_pipeline_runs_without_p4_features_file(tmp_path):
+    """features_dns.parquet (P4) absent : pas de KeyError, les règles restent muettes (NaN)."""
+    pipe = C2Pipeline(models_dir=tmp_path, p5_dir=None, use_autoencoder=False)
+    sessions = pd.DataFrame({"session_id": ["a", "b"], "session_type": ["dns", "https"], "n_events": [5, 9]})
+    df = pipe.features(sessions, features_path=tmp_path / "absent.parquet")
+    assert len(df) == 2 and df["dns_entropy_max"].isna().all()
+    verdicts = pipe.verdict(pipe.score(df))
+    assert verdicts["alert"].eq(0).all()
+
+
 def test_pipeline_preserves_alert_without_training_reference(tmp_path, monkeypatch):
     pipe = C2Pipeline(models_dir=tmp_path, p5_dir=None, use_autoencoder=False)
     monkeypatch.setattr(pipe, "features", lambda frame: frame)

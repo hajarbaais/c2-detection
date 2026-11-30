@@ -162,9 +162,16 @@ class C2Pipeline:
         Contrat : renvoie EXACTEMENT les lignes de `sessions` (jointure gauche sur session_id),
         avec une colonne `group` (dns / web). Les sessions sans features gardent des NaN.
         """
-        feats = pd.read_parquet(features_path) if Path(features_path).exists() else pd.DataFrame(
-            {"session_id": pd.Series(dtype=str)})
+        if Path(features_path).exists():
+            feats = pd.read_parquet(features_path)
+        else:
+            print(f"[pipeline] {Path(features_path).name} (P4) absent : règles DNS sans effet, détecteurs "
+                  f"qui en dépendent ignorés (placer le fichier dans {Path(features_path).parent})")
+            feats = pd.DataFrame({"session_id": pd.Series(dtype=str)})
         df = sessions.merge(feats, on="session_id", how="left")
+        for _name, col, _sign, _thr in RULES:   # colonnes des règles toujours présentes (NaN = règle muette)
+            if col not in df:
+                df[col] = np.nan
         df["group"] = df["session_type"].map({t: g for g, ts in GROUPS.items() for t in ts})
         # features P5 (TLS, Imane) : groupe web seulement, puis référence « bénin du train »
         if self.p5_dir and (self.p5_dir / "features_tls.parquet").exists():

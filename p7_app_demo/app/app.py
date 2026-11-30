@@ -266,6 +266,9 @@ elif source == "Sorties P2 déjà calculées":
         if not p2 or not (Path(p2) / "sessions_pcap.parquet").exists():
             st.sidebar.error("sessions_pcap.parquet introuvable dans ce dossier.")
         else:
+            if not (REPO / "p4_features_dns_time" / "output" / "features_dns.parquet").exists():
+                st.sidebar.warning("features_dns.parquet (P4) absent de p4_features_dns_time/output/ : "
+                                   "les règles DNS et les détecteurs qui en dépendent sont désactivés.")
             pipe, err = pipeline_or_error()
             if err:
                 st.sidebar.error(f"Pipeline indisponible — {err}")

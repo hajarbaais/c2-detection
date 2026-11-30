@@ -232,6 +232,7 @@ autoencodeur, LSTM) :
 | « Déposer un PCAP » affiche un avertissement | normal : `extract` / `sessionize` (P7.1) ne sont pas encore branchés. Aucun changement du tableau de bord ne sera nécessaire quand ils le seront |
 | Analyser **toutes** les sessions (0) dépasse 5 s | 184 979 sessions d'un coup prennent ~28 s (surtout le LSTM). C'est un rejeu de tout le jeu de données, pas le cas temps réel : garder **5 000** pour la démo |
 | Un détecteur n'apparaît pas | son fichier manque dans `p6_models/models/` (voir le message dans le terminal) |
+| Avertissement « features_dns.parquet (P4) absent » | placer le fichier de Hajar dans `p4_features_dns_time/output/`. Sans lui, l'analyse marche mais les règles DNS et les détecteurs qui en dépendent sont désactivés |
 | Le thème est clair au lieu de sombre | lancer `streamlit run` **depuis la racine du dépôt** |
 | « Début (UTC) » affiche une date en 1970 | l'horodatage de cette session dans `sessions_pcap.parquet` est proche de zéro (~3,4 % des sessions, ex. `ts_start = 747`) : c'est la donnée P2, pas un bug d'affichage |
 | Pas de graphe SHAP sur une alerte | l'alerte vient seulement des règles, ou aucune session bénigne de référence n'existe pour ce groupe |
