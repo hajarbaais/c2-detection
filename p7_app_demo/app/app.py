@@ -47,12 +47,14 @@ st.markdown("""
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
   :root {
-    --bg: #f6f7f9; --panel: #ffffff; --panel-2: #f1f3f5; --line: #e2e6ea;
-    --text: #1f2933; --muted: #6b7684; --accent: #3b5168; --accent-2: #3b5168;
-    --c2: #b23b3b; --ok: #4b7a52; --warn: #b5832f; --info: #5a6b7a;
+    --bg: #0a0e0a; --panel: #11170f; --panel-2: #16210f; --line: #1e3a24;
+    --text: #e6f0e6; --muted: #86a68c; --accent: #22c55e; --accent-2: #22c55e;
+    --c2: #ef4444; --ok: #22c55e; --warn: #eab308; --info: #22c55e;
   }
   html, body, .stApp, .stMarkdown, button, input, textarea {font-family: 'Inter', system-ui, sans-serif;}
   .stApp {background: var(--bg);}
+  .block-container {animation: c2-fade .5s ease both;}
+  @keyframes c2-fade {from {opacity: 0; transform: translateY(6px);} to {opacity: 1; transform: none;}}
   #MainMenu, footer {visibility: hidden;}
   header[data-testid="stHeader"] {background: transparent;}
   .block-container {padding-top: 1.4rem; padding-bottom: 2.5rem; max-width: 1440px;}
@@ -74,11 +76,11 @@ st.markdown("""
     margin-bottom: 1.2rem; border: 1px solid var(--line); border-left: 4px solid var(--accent);
     background: var(--panel);}
   .c2-hero h1 {font-size: 1.7rem; font-weight: 700; margin: .25rem 0 .35rem 0; padding: 0;}
-  .c2-hero h1 .grad {color: var(--c2);}
+  .c2-hero h1 .grad {color: var(--accent);}
   .c2-hero p {margin: 0; color: var(--muted); max-width: 760px;}
-  .c2-eyebrow {font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);}
+  .c2-eyebrow {font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--accent);}
   .c2-live {display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: var(--ok);
-    margin-right: .5rem; vertical-align: middle;}
+    margin-right: .5rem; vertical-align: middle; animation: c2-ping 1.8s infinite;}
   .c2-radar {display: none;}
   .c2-pipe {display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: 1rem; position: relative;}
   .c2-step {font-size: .76rem; font-weight: 600; padding: .28rem .65rem; border-radius: 8px;
@@ -134,7 +136,8 @@ st.markdown("""
   .c2-mitre a {text-decoration: none; font-weight: 700; color: var(--accent); font-family: 'JetBrains Mono', monospace;}
   .c2-sev {display: inline-block; padding: .12rem .6rem; border-radius: 999px; color: #1c2740;
     font-size: .72rem; font-weight: 800; margin-left: .2rem; text-transform: uppercase; letter-spacing: .05em;}
-  .c2-card {box-shadow: 0 1px 2px rgba(16,24,40,.06);}
+  .c2-card {box-shadow: 0 2px 12px rgba(0,0,0,.45); transition: border-color .18s ease, transform .18s ease;}
+  .c2-card:hover {transform: translateY(-2px); border-color: rgba(34,197,94,.45);}
   .c2-timer {display: inline-flex; align-items: center; gap: .5rem; margin-top: .4rem; padding: .45rem .8rem;
     border-radius: 10px; font-size: .86rem; border: 1px solid var(--line); background: var(--panel);}
   .c2-timer.good {border-color: rgba(52,211,153,.45);}
@@ -281,17 +284,10 @@ label = st.session_state.get("res_label", "")
 chips = f'<span class="c2-chip">{esc(label)}</span>' if label and not (res or {}).get("simulated") else ""
 if res is not None and res.get("simulated"):
     chips += '<span class="c2-chip warn">Données simulées</span>'
-PIPE_STEPS = [("P2", "Sessions"), ("P4·P5", "Features"), ("P6", "Détecteurs"), ("P7.3", "Alertes + MITRE"),
-              ("P7.2", "SHAP")]
-pipe_html = '<span class="c2-arrow">→</span>'.join(
-    f'<span class="c2-step"><small>{k}</small>{v}</span>' for k, v in PIPE_STEPS)
-st.markdown(f'<div class="c2-hero"><div class="c2-radar"></div>'
-            f'<div class="c2-eyebrow"><span class="c2-live"></span>Surveillance réseau · métadonnées uniquement, '
-            f'aucun déchiffrement</div>'
+st.markdown(f'<div class="c2-hero">'
+            f'<div class="c2-eyebrow"><span class="c2-live"></span>Surveillance réseau · métadonnées uniquement</div>'
             f'<h1>Détection de trafic <span class="grad">Command &amp; Control</span></h1>'
-            f'<p>Sessions DNS et HTTPS analysées par les détecteurs du projet ; chaque alerte est expliquée '
-            f'avec SHAP et reliée à MITRE ATT&amp;CK.</p>'
-            f'<div class="c2-pipe">{pipe_html}</div>{chips}</div>', unsafe_allow_html=True)
+            f'{chips}</div>', unsafe_allow_html=True)
 
 if res is None:
     st.markdown('<div class="c2-empty"><b>Aucune analyse pour l\'instant</b><br>'
