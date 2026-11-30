@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="370" viewBox="0 0 1050 370">
+<rect width="100%" height="100%" fill="white"/>
+<text x="525.0" y="35" text-anchor="middle" font-family="Arial" font-size="19" font-weight="bold">Highest-scoring held-out C2 pair (example 3; score=3.381)</text>
+<text x="15" y="62" font-family="Arial" font-size="12">Positive impact raises the pair score; negative impact lowers it.</text>
+<line x1="632.5" y1="82" x2="632.5" y2="300" stroke="#677386"/>
+<text x="288" y="109" text-anchor="end" font-family="Arial" font-size="13">dst_rep (value 0)</text>
+<rect x="632.5" y="90" width="332.5" height="24" rx="3" fill="#ca4b4b"/>
+<text x="972.0" y="107" text-anchor="start" font-family="Arial" font-size="11">+1.211</text>
+<text x="288" y="151" text-anchor="end" font-family="Arial" font-size="13">span_h (value 119)</text>
+<rect x="632.5" y="132" width="172.1" height="24" rx="3" fill="#ca4b4b"/>
+<text x="811.6" y="149" text-anchor="start" font-family="Arial" font-size="11">+0.6266</text>
+<text x="288" y="193" text-anchor="end" font-family="Arial" font-size="13">beacon_score (value 0.5833)</text>
+<rect x="632.5" y="174" width="153.8" height="24" rx="3" fill="#ca4b4b"/>
+<text x="793.3" y="191" text-anchor="start" font-family="Arial" font-size="11">+0.5601</text>
+<text x="288" y="235" text-anchor="end" font-family="Arial" font-size="13">dur_cv (value 0.1659)</text>
+<rect x="632.5" y="216" width="123.0" height="24" rx="3" fill="#ca4b4b"/>
+<text x="762.5" y="233" text-anchor="start" font-family="Arial" font-size="11">+0.4482</text>
+<text x="288" y="277" text-anchor="end" font-family="Arial" font-size="13">n_conn (value 120)</text>
+<rect x="632.5" y="258" width="81.3" height="24" rx="3" fill="#ca4b4b"/>
+<text x="720.8" y="275" text-anchor="start" font-family="Arial" font-size="11">+0.2961</text>
+<text x="632.5" y="352" text-anchor="middle" font-family="Arial" font-size="12">SHAP contribution to normalized pair score</text>
+</svg>

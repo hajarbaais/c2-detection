@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="765" viewBox="0 0 1100 765">
+<rect width="100%" height="100%" fill="white"/>
+<text x="550.0" y="38.0" font-family="Arial,sans-serif" font-size="22px" fill="#202938" text-anchor="middle" font-weight="bold">Feature importance — SHAP (DNS, HGB grouped CV)</text>
+<text x="288.0" y="108.0" font-family="Arial,sans-serif" font-size="13px" fill="#202938" text-anchor="end" font-weight="normal">dns_events_per_hour</text>
+<rect x="300" y="93" width="740.00" height="19" rx="3" fill="#4056A1"/>
+<text x="1048.0" y="108.0" font-family="Arial,sans-serif" font-size="11px" fill="#455166" text-anchor="start" font-weight="normal">0.05263</text>
+<text x="288.0" y="138.0" font-family="Arial,sans-serif" font-size="13px" fill="#202938" text-anchor="end" font-weight="normal">dns_entropy_max</text>
+<rect x="300" y="123" width="665.15" height="19" rx="3" fill="#4056A1"/>
+<text x="973.2" y="138.0" font-family="Arial,sans-serif" font-size="11px" fill="#455166" text-anchor="start" font-weight="normal">0.04731</text>
+<text x="288.0" y="168.0" font-family="Arial,sans-serif" font-size="13px" fill="#202938" text-anchor="end" font-weight="normal">dns_qname_len_max</text>
+<rect x="300" y="153" width="512.49" height="19" rx="3" fill="#4056A1"/>
+<text x="820.5" y="168.0" font-family="Arial,sans-serif" font-size="11px" fill="#455166" text-anchor="start" font-weight="normal">0.03645</text>
+<text x="288.0" y="198.0" font-family="Arial,sans-serif" font-size="13px" fill="#202938" text-anchor="end" font-weight="normal">dns_periodicity_score</text>
+<rect x="300" y="183" width="106.42" height="19" rx="3" fill="#4056A1"/>
+<text x="414.4" y="198.0" font-family="Arial,sans-serif" font-size="11px" fill="#455166" text-anchor="start" font-weight="normal">0.007569</text>
+<text x="288.0" y="228.0" font-family="Arial,sans-serif" font-size="13px" fill="#202938" text-anchor="end" font-weight="normal">dns_persist_hours</text>
+<rect x="300" y="213" width="16.51" height="19" rx="3" fill="#4056A1"/>
+<text x="324.5" y="228.0" font-family="Arial,sans-serif" font-size="11px" fill="#455166" text-anchor="start" font-weight="normal">0.001174</text>
+<text x="288.0" y="258.0" font-family="Arial,sans-serif" font-size="13px" fill="#202938" text-anchor="end" font-weight="normal">dns_iat_mean</text>
+<rect x="300" y="243" width="0.00" height="19" rx="3" fill="#4056A1"/>
+<text x="308.0" y="258.0" font-family="Arial,sans-serif" font-size="11px" fill="#455166" text-anchor="start" font-weight="normal">1.952e-07</text>
+<text x="288.0" y="288.0" font-family="Arial,sans-serif" font-size="13px" fill="#202938" text-anchor="end" font-weight="normal">dns_coverage</text>
+<rect x="300" y="273" width="0.00" height="19" rx="3" fill="#4056A1"/>
+<text x="308.0" y="288.0" font-family="Arial,sans-serif" font-size="11px" fill="#455166" text-anchor="start" font-weight="normal">1.782e-07</text>
+<text x="288.0" y="318.0" font-family="Arial,sans-serif" font-size="13px" fill="#202938" text-anchor="end" font-weight="normal">seq_is_nxdomain_mean</text>
+<rect x="300" y="303" width="0.00" height="19" rx="3" fill="#4056A1"/>
+<text x="308.0" y="318.0" font-family="Arial,sans-serif" font-size="11px" fill="#455166" text-anchor="start" font-weight="normal">0</text>
+<text x="288.0" y="348.0" font-family="Arial,sans-serif" font-size="13px" fill="#202938" text-anchor="end" font-weight="normal">seq_n_steps</text>
+<rect x="300" y="333" width="0.00" height="19" rx="3" fill="#4056A1"/>
+<text x="308.0" y="348.0" font-family="Arial,sans-serif" font-size="11px" fill="#455166" text-anchor="start" font-weight="normal">0</text>
+<text x="288.0" y="378.0" font-family="Arial,sans-serif" font-size="13px" fill="#202938" text-anchor="end" font-weight="normal">seq_is_nxdomain_max</text>
+<rect x="300" y="363" width="0.00" height="19" rx="3" fill="#4056A1"/>
+<text x="308.0" y="378.0" font-family="Arial,sans-serif" font-size="11px" fill="#455166" text-anchor="start" font-weight="normal">0</text>
+<text x="288.0" y="408.0" font-family="Arial,sans-serif" font-size="13px" fill="#202938" text-anchor="end" font-weight="normal">seq_is_nxdomain_std</text>
+<rect x="300" y="393" width="0.00" height="19" rx="3" fill="#4056A1"/>
+<text x="308.0" y="408.0" font-family="Arial,sans-serif" font-size="11px" fill="#455166" text-anchor="start" font-weight="normal">0</text>
+<text x="288.0" y="438.0" font-family="Arial,sans-serif" font-size="13px" fill="#202938" text-anchor="end" font-weight="normal">seq_log_resp_size_max</text>
+<rect x="300" y="423" width="0.00" height="19" rx="3" fill="#4056A1"/>
+<text x="308.0" y="438.0" font-family="Arial,sans-serif" font-size="11px" fill="#455166" text-anchor="start" font-weight="normal">0</text>
+<text x="288.0" y="468.0" font-family="Arial,sans-serif" font-size="13px" fill="#202938" text-anchor="end" font-weight="normal">seq_direction_mean</text>
+<rect x="300" y="453" width="0.00" height="19" rx="3" fill="#4056A1"/>
+<text x="308.0" y="468.0" font-family="Arial,sans-serif" font-size="11px" fill="#455166" text-anchor="start" font-weight="normal">0</text>
+<text x="288.0" y="498.0" font-family="Arial,sans-serif" font-size="13px" fill="#202938" text-anchor="end" font-weight="normal">seq_direction_std</text>
+<rect x="300" y="483" width="0.00" height="19" rx="3" fill="#4056A1"/>
+<text x="308.0" y="498.0" font-family="Arial,sans-serif" font-size="11px" fill="#455166" text-anchor="start" font-weight="normal">0</text>
+<text x="288.0" y="528.0" font-family="Arial,sans-serif" font-size="13px" fill="#202938" text-anchor="end" font-weight="normal">seq_direction_max</text>
+<rect x="300" y="513" width="0.00" height="19" rx="3" fill="#4056A1"/>
+<text x="308.0" y="528.0" font-family="Arial,sans-serif" font-size="11px" fill="#455166" text-anchor="start" font-weight="normal">0</text>
+<text x="288.0" y="558.0" font-family="Arial,sans-serif" font-size="13px" fill="#202938" text-anchor="end" font-weight="normal">seq_is_dns_mean</text>
+<rect x="300" y="543" width="0.00" height="19" rx="3" fill="#4056A1"/>
+<text x="308.0" y="558.0" font-family="Arial,sans-serif" font-size="11px" fill="#455166" text-anchor="start" font-weight="normal">0</text>
+<text x="288.0" y="588.0" font-family="Arial,sans-serif" font-size="13px" fill="#202938" text-anchor="end" font-weight="normal">seq_is_dns_std</text>
+<rect x="300" y="573" width="0.00" height="19" rx="3" fill="#4056A1"/>
+<text x="308.0" y="588.0" font-family="Arial,sans-serif" font-size="11px" fill="#455166" text-anchor="start" font-weight="normal">0</text>
+<text x="288.0" y="618.0" font-family="Arial,sans-serif" font-size="13px" fill="#202938" text-anchor="end" font-weight="normal">seq_is_dns_max</text>
+<rect x="300" y="603" width="0.00" height="19" rx="3" fill="#4056A1"/>
+<text x="308.0" y="618.0" font-family="Arial,sans-serif" font-size="11px" fill="#455166" text-anchor="start" font-weight="normal">0</text>
+<text x="288.0" y="648.0" font-family="Arial,sans-serif" font-size="13px" fill="#202938" text-anchor="end" font-weight="normal">seq_log_resp_size_std</text>
+<rect x="300" y="633" width="0.00" height="19" rx="3" fill="#4056A1"/>
+<text x="308.0" y="648.0" font-family="Arial,sans-serif" font-size="11px" fill="#455166" text-anchor="start" font-weight="normal">0</text>
+<text x="288.0" y="678.0" font-family="Arial,sans-serif" font-size="13px" fill="#202938" text-anchor="end" font-weight="normal">seq_log_dt_mean</text>
+<rect x="300" y="663" width="0.00" height="19" rx="3" fill="#4056A1"/>
+<text x="308.0" y="678.0" font-family="Arial,sans-serif" font-size="11px" fill="#455166" text-anchor="start" font-weight="normal">0</text>
+<line x1="300.0" y1="85" x2="300.0" y2="690" stroke="#e4e8ef"/>
+<text x="300.0" y="741.0" font-family="Arial,sans-serif" font-size="11px" fill="#596579" text-anchor="middle" font-weight="normal">0</text>
+<line x1="448.0" y1="85" x2="448.0" y2="690" stroke="#e4e8ef"/>
+<text x="448.0" y="741.0" font-family="Arial,sans-serif" font-size="11px" fill="#596579" text-anchor="middle" font-weight="normal">0.0105</text>
+<line x1="596.0" y1="85" x2="596.0" y2="690" stroke="#e4e8ef"/>
+<text x="596.0" y="741.0" font-family="Arial,sans-serif" font-size="11px" fill="#596579" text-anchor="middle" font-weight="normal">0.0211</text>
+<line x1="744.0" y1="85" x2="744.0" y2="690" stroke="#e4e8ef"/>
+<text x="744.0" y="741.0" font-family="Arial,sans-serif" font-size="11px" fill="#596579" text-anchor="middle" font-weight="normal">0.0316</text>
+<line x1="892.0" y1="85" x2="892.0" y2="690" stroke="#e4e8ef"/>
+<text x="892.0" y="741.0" font-family="Arial,sans-serif" font-size="11px" fill="#596579" text-anchor="middle" font-weight="normal">0.0421</text>
+<line x1="1040.0" y1="85" x2="1040.0" y2="690" stroke="#e4e8ef"/>
+<text x="1040.0" y="741.0" font-family="Arial,sans-serif" font-size="11px" fill="#596579" text-anchor="middle" font-weight="normal">0.0526</text>
+<text x="670.0" y="761.0" font-family="Arial,sans-serif" font-size="12px" fill="#202938" text-anchor="middle" font-weight="normal">Mean absolute SHAP value (probability scale)</text>
+</svg>
