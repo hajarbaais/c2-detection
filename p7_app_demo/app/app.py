@@ -328,7 +328,10 @@ with tab_inv:
         q = query.lower()
         view = view[view["destination"].fillna("").str.lower().str.contains(q, regex=False)
                     | view["session_id"].str.lower().str.contains(q, regex=False)]
-    view = view.reset_index(drop=True)
+    total_rows = len(view)
+    MAX_ROWS = 1500   # Streamlit ne peut pas styler un tableau geant : alertes d'abord, puis plafond
+    view = (view.sort_values("alerte", ascending=False, kind="stable")
+            .head(MAX_ROWS).reset_index(drop=True))
     shown = view.assign(sévérité=view["sévérité"].map(lib.SEVERITY_BADGES).fillna("—"),
                         destination=view["destination"].fillna("—"),
                         **{c: view[c].map(lambda x: "—" if pd.isna(x) else f"{x:.3f}")
@@ -354,8 +357,10 @@ with tab_inv:
             "session_id": st.column_config.TextColumn("Session"),
         },
     )
-    st.caption(f"{fmt_int(len(view))} session(s) affichée(s). Lignes rouges = alertes. "
-               "Cliquer sur une ligne pour voir son détail ci-dessous.")
+    note = (f"{fmt_int(len(view))} sur {fmt_int(total_rows)} sessions affichées (alertes d'abord, "
+            f"plafond {fmt_int(MAX_ROWS)})" if total_rows > len(view) else f"{fmt_int(len(view))} session(s) affichée(s)")
+    st.caption(f"{note}. Lignes rouges = alertes. Cliquer sur une ligne pour voir son détail ci-dessous. "
+               "Astuce : activer « Alertes seulement » pour ne voir que les sessions signalées.")
 
     # ------------------------------------------------------------ détail + SHAP
     rows = event.selection.rows if event and event.selection else []
