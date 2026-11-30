@@ -32,7 +32,9 @@ STEP_LABELS = {
     "verdict": "Verdict",
     "alerts": "Alertes JSON",
     "shap": "Explications SHAP (P7.2)",
+    "shap_reference": "Préparation SHAP (une fois par analyse)",
 }
+ONE_TIME_STEPS = {"load_models", "shap_reference"}   # non comptés dans la latence
 
 SCORE_COLUMNS = ["iforest_score", "ae_score", "lstm_score", "transformer_score", "final_score"]
 
@@ -111,7 +113,7 @@ def sessions_table(res: dict) -> pd.DataFrame:
 
 def row_style(row: pd.Series) -> list[str]:
     """Styler pandas : ligne en rouge si la session est en alerte."""
-    css = "background-color: #fde2e1; color: #8a1c1c; font-weight: 600" if row.get("alerte") else ""
+    css = "background-color: rgba(244,63,94,.20); color: #ffc2cc; font-weight: 600" if row.get("alerte") else ""
     return [css] * len(row)
 
 
@@ -195,7 +197,7 @@ def timings_frame(timings: dict[str, float]) -> pd.DataFrame:
     return pd.DataFrame({
         "étape": [STEP_LABELS.get(k, k) for k in steps],
         "secondes": [round(float(timings[k]), 3) for k in steps],
-        "une_fois": [k == "load_models" for k in steps],
+        "une_fois": [k in ONE_TIME_STEPS for k in steps],
     })
 
 
@@ -203,7 +205,7 @@ def latency_ok(timings: dict[str, float], target: float = LATENCY_TARGET_S) -> b
     """Le total (hors chargement des modèles, fait une seule fois) respecte-t-il l'objectif ?"""
     total = timings.get("total")
     if total is None:
-        total = sum(t for k, t in timings.items() if k != "load_models")
+        total = sum(t for k, t in timings.items() if k not in ONE_TIME_STEPS)
     return float(total) < target
 
 

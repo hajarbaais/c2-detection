@@ -2,11 +2,13 @@
 
 Dépôt d'un PCAP → tableau des sessions (alertes en rouge) → détail + graphe SHAP → chronomètre.
 
+📘 **Guide d'utilisation pour le groupe (chaque élément expliqué, avec captures) :** [`GUIDE_TABLEAU_DE_BORD.md`](GUIDE_TABLEAU_DE_BORD.md)
+
 | Fichier | Rôle |
 |---|---|
 | `app.py` | La page Streamlit (affichage uniquement, aucune détection recodée) |
 | `dashboard_lib.py` | Fonctions sans Streamlit : mise en forme, contrôle du fichier déposé, données simulées |
-| `../../tests/test_p7_dashboard.py` | 16 tests (pytest) |
+| `../../tests/test_p7_dashboard.py` | 21 tests (pytest) ; SHAP au clic : `tests/test_p7_shap.py` |
 
 ## Lancer
 
@@ -46,8 +48,32 @@ Un fichier manquant désactive le détecteur concerné, sans erreur. Seul `sessi
 |---|---|
 | **Upload PCAP** | `st.file_uploader` (pcap, pcapng, cap ; 200 Mo max). Signature du fichier vérifiée. Le fichier est enregistré sous un **nom généré** (le nom donné par l'utilisateur n'est jamais réutilisé dans un chemin ou une commande), **jamais exécuté**, puis **supprimé** après l'analyse |
 | **Tableau des sessions** | Une ligne par session, **alertes en rouge** et en tête. Filtres : alertes seulement, type, recherche. Cliquer une ligne ouvre le détail |
-| **Détail + graphe SHAP** | Infos de la session, MITRE ATT&CK, alerte JSON (format P7.3). Graphe à partir de `top_features` (`name`, `value`, `impact`) : rouge = pousse vers C2, bleu = vers normal. SHAP calculé par le pipeline (P7.2, Farah) ; message explicatif si l'alerte vient seulement des règles |
-| **Chronomètre** | `res["timings"]` du pipeline : une barre par étape (dont SHAP), temps total comparé à l'objectif **< 5 s**. Le chargement des modèles (une seule fois, grâce à `st.cache_resource`) est affiché à part |
+| **Détail + graphe SHAP** | Infos de la session, MITRE ATT&CK, alerte JSON (format P7.3). Graphe à partir de `top_features` (`name`, `value`, `impact`) : rouge = pousse vers C2, bleu = vers normal. SHAP de Farah (P7.2), **calculé au clic** sur l'alerte (`C2Pipeline.explain(res, [session_id])`), une seule fois par alerte ; message explicatif si l'alerte vient seulement des règles |
+| **Chronomètre** | `res["timings"]` du pipeline : une barre par étape, temps de détection comparé à l'objectif **< 5 s**. Pour chaque alerte ouverte : détection + explication SHAP, comparé à 5 s. Le chargement des modèles (une seule fois, grâce à `st.cache_resource`) est affiché à part |
+
+## Objectif « alerte < 5 s » : mesures
+
+Le SHAP coûte cher s'il est calculé pour toutes les alertes d'un coup (9,4 s pour les 72 alertes de 5 000 sessions,
+204 s pour les 2 340 alertes des 184 979 sessions). Le tableau de bord lance donc la **détection seule**
+(`explain=False`), puis calcule le SHAP **de l'alerte ouverte**. La ligne de commande `pipeline.py` garde
+le comportement d'origine (SHAP de toutes les alertes).
+
+Mesures du 30/11/2026 (CPU, 5 000 sessions tirées au hasard, données P2 v3, **tous les détecteurs** :
+règles, Isolation Forest, autoencodeur d'Oumaima, LSTM de Wassima) :
+
+| Mesure | Temps |
+|---|---|
+| Chargement des modèles + préparation SHAP (une fois au démarrage, `warm_up_shap()`) | 7,2 s |
+| Détection (lecture, features, scores, verdict, alertes JSON) | 0,99 s |
+| Référence SHAP bénigne (une fois par analyse) | 0,24 s |
+| SHAP d'une alerte : médiane / max (autoencodeur et IF ~0,10 s, LSTM ~0,01 s) | 0,10 s / 0,13 s |
+| **Pire alerte : détection + explication** | **1,12 s ✅** (0 alerte sur 185 au-dessus de 5 s) |
+
+L'import de la bibliothèque `shap` coûte ~1,9 s : il est fait au démarrage (`warm_up_shap()`), avec le
+chargement des modèles, et n'est donc pas compté dans une alerte. L'onglet Performance l'affiche en gris.
+
+Sur les 184 979 sessions d'un coup, la détection seule prend ~28 s (dont 22,5 s pour le LSTM) : c'est un
+rejeu hors ligne du jeu complet (6 513 alertes, dont 2 825 vrais C2 sur 8 965), pas le cas « temps réel ». Pour la démo, garder 5 000 sessions.
 
 ## Dépendances avec l'équipe
 

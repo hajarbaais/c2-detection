@@ -51,6 +51,27 @@ class SequenceExplanations:
             for col in result:
                 out.iloc[rows, out.columns.get_loc(col)] = result[col].to_numpy()
 
+    def _reference(self, name, group):
+        """Médiane des pas bénins d'entraînement (référence SHAP), calculée une fois par modèle et groupe."""
+        key = name, group
+        if key not in self.references:
+            bundle, _score, eligible = self.models[key]
+            length = bundle["model"].seq_len
+            train = eligible & self.meta["split"].eq("train") & self.meta["label"].eq(0)
+            train_mask = self.mask[train, :length]
+            if not train_mask.any():
+                warnings.warn(f"SHAP unavailable for {name}/{group}: no valid benign training steps",
+                              stacklevel=3)
+                self.references[key] = None
+            else:
+                self.references[key] = np.median(self.values[train, :length][train_mask], axis=0)
+        return self.references[key]
+
+    def prepare_references(self):
+        """Précalcule toutes les références (au démarrage, pour ne pas les compter dans une alerte)."""
+        for name, group in self.models:
+            self._reference(name, group)
+
     def explain(self, verdicts):
         explanations = {}
         for (name, group), (bundle, score, eligible) in self.models.items():
@@ -66,17 +87,7 @@ class SequenceExplanations:
                 mask = self.mask[source, :length]
                 if not mask.any():
                     continue
-                key = name, group
-                if key not in self.references:
-                    train = eligible & self.meta["split"].eq("train") & self.meta["label"].eq(0)
-                    train_mask = self.mask[train, :length]
-                    if not train_mask.any():
-                        warnings.warn(f"SHAP unavailable for {name}/{group}: no valid benign training steps",
-                                      stacklevel=2)
-                        self.references[key] = None
-                    else:
-                        self.references[key] = np.median(self.values[train, :length][train_mask], axis=0)
-                reference = self.references[key]
+                reference = self._reference(name, group)
                 if reference is not None:
                     sequence = self.values[source, :length]
 

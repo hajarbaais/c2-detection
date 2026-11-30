@@ -68,6 +68,35 @@ def test_pipeline_explains_only_alerts_with_the_triggering_scorer(tmp_path, monk
     assert result["timings"]["shap"] >= 0
 
 
+def test_explain_on_demand_only_computes_the_requested_alert(tmp_path, monkeypatch):
+    """explain=False : détection seule ; puis explain(res, [id]) au clic (tableau de bord, objectif < 5 s)."""
+    sessions = _sessions()
+    sessions.loc[sessions["signal"].eq(0), "signal"] = 10
+    pipe = C2Pipeline(models_dir=tmp_path, p5_dir=None, use_autoencoder=False)
+    monkeypatch.setattr(pipe, "features", lambda frame: frame)
+    forest = IsolationForest(n_estimators=12, random_state=0).fit(np.arange(20).reshape(-1, 1))
+    pipe.models = {"dns": {"model": forest, "columns": ["signal"], "threshold": -1}}   # tout alerte
+    calls = []
+    explain = shap_explanations.explain_top_features
+
+    def record(score, rows, reference, columns):
+        calls.append(list(rows["session_id"]))
+        return explain(score, rows, reference, columns)
+
+    monkeypatch.setattr(shap_explanations, "explain_top_features", record)
+    res = pipe._run(sessions, time.perf_counter(), explain=False)
+    assert "shap" not in res["timings"] and calls == []
+    assert all(a["top_features"] == [] for a in res["alerts"]) and res["explained"] == set()
+
+    seconds = pipe.explain(res, ["both"])
+    assert seconds >= 0 and calls == [["both"]] and res["explained"] == {"both"}
+    alerts = {a["session_id"]: a for a in res["alerts"]}
+    assert alerts["both"]["top_features"] and alerts["normal"]["top_features"] == []
+
+    pipe.explain(res, ["both"])          # déjà expliquée : pas de nouveau calcul
+    assert calls == [["both"]]
+
+
 def test_pipeline_preserves_alert_without_training_reference(tmp_path, monkeypatch):
     pipe = C2Pipeline(models_dir=tmp_path, p5_dir=None, use_autoencoder=False)
     monkeypatch.setattr(pipe, "features", lambda frame: frame)

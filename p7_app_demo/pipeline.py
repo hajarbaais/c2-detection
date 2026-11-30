@@ -81,6 +81,21 @@ class C2Pipeline:
                     raise ValueError("The sequence models require a P5 output directory")
                 self.sequence_models = SequenceExplanations(self.p5_dir, lstm_path, transformer_path)
 
+    def warm_up_shap(self) -> float:
+        """Prépare SHAP une fois au démarrage (import de la bibliothèque ~2 s, références des séquences).
+
+        Ajouté au temps « load_models » : ce coût n'est payé qu'une fois, pas à chaque alerte."""
+        t0 = time.perf_counter()
+        try:
+            import shap  # noqa: F401
+        except ImportError:
+            pass
+        if self.sequence_models:
+            self.sequence_models.prepare_references()
+        elapsed = time.perf_counter() - t0
+        self.timings["load_models"] = self.timings.get("load_models", 0.0) + elapsed
+        return elapsed
+
     # ------------------------------------------------------------------ utilitaires
     @contextmanager
     def _timer(self, step: str):
@@ -225,8 +240,11 @@ class C2Pipeline:
 
     # ------------------------------------------------------------------ points d'entrée
     def run_from_p2_output(self, p2: Path, limit: int | None = None,
-                           session_ids: list[str] | None = None) -> dict:
-        """Rejoue le pipeline à partir des sorties P2 + P4 déjà calculées (mode hors-ligne)."""
+                           session_ids: list[str] | None = None, explain: bool = True) -> dict:
+        """Rejoue le pipeline à partir des sorties P2 + P4 déjà calculées (mode hors-ligne).
+
+        explain=False : détection seule (objectif < 5 s) ; le SHAP se calcule ensuite alerte
+        par alerte avec explain(res, [session_id]) (tableau de bord : au clic)."""
         t0 = time.perf_counter()
         with self._timer("load_sessions"):
             sessions = pd.read_parquet(Path(p2) / "sessions_pcap.parquet")
@@ -241,19 +259,20 @@ class C2Pipeline:
             elif limit:
                 sessions = sessions.sample(min(limit, len(sessions)), random_state=0)
             sessions = sessions.reset_index(drop=True)
-        return self._run(sessions, t0, reference_sessions)
+        return self._run(sessions, t0, reference_sessions, explain=explain)
 
-    def run_pcap(self, pcap: Path) -> dict:
+    def run_pcap(self, pcap: Path, explain: bool = True) -> dict:
         """Mode live (démo Streamlit). Fonctionnera quand extract/sessionize/features seront branchés."""
         t0 = time.perf_counter()
         with self._timer("extract"):
             logs = self.extract(pcap)
         with self._timer("sessionize"):
             sessions, _events, _pkts = self.sessionize(logs)
-        return self._run(sessions, t0)
+        return self._run(sessions, t0, explain=explain)
 
     def _run(self, sessions: pd.DataFrame, t0: float,
-             reference_sessions: pd.DataFrame | None = None) -> dict:
+             reference_sessions: pd.DataFrame | None = None, explain: bool = True) -> dict:
+        self.timings.pop("shap", None)
         with self._timer("features"):
             df = self.features(sessions)
         with self._timer("score"):
@@ -262,27 +281,8 @@ class C2Pipeline:
             verdicts = self.verdict(scores)
         with self._timer("alerts"):
             alerts = self.alerts(df, verdicts)
-        with self._timer("shap"):
-            sequence_explanations = self.sequence_models.explain(verdicts) if self.sequence_models else {}
-            model_flags = verdicts.columns.intersection(["ae_alert", "iforest_alert"])
-            explainable = verdicts["alert"].eq(1) & verdicts[model_flags].any(axis=1)
-            explainable &= ~verdicts["session_id"].astype(str).isin(sequence_explanations)
-            explanations = {}
-            if explainable.any():
-                model_verdicts = verdicts.assign(alert=explainable)
-                reference = self.shap_reference
-                if reference is None and reference_sessions is not None:
-                    groups = {t: g for g, types in GROUPS.items() for t in types}
-                    samples = [rows.sample(min(len(rows), BACKGROUND_SIZE), random_state=0)
-                               for _, rows in reference_sessions.groupby(reference_sessions["session_type"].map(groups))]
-                    if samples:
-                        reference = self.features(pd.concat(samples))
-                if reference is None:
-                    reference = benign_training_rows(df)
-                explanations = explain_alerts(df, model_verdicts, reference, self._shap_scorers)
-            explanations.update(sequence_explanations)
             for alert in alerts:
-                alert["top_features"] = explanations.get(str(alert["session_id"]), [])
+                alert["top_features"] = []
             sequence_scores = verdicts.columns.intersection(["lstm_score", "transformer_score"])
             if sequence_scores.size:
                 scores_by_id = verdicts.set_index("session_id")[sequence_scores]
@@ -290,8 +290,71 @@ class C2Pipeline:
                     row = scores_by_id.loc[alert["session_id"]]
                     alert["scores"].update({name: round(float(value), 4) for name, value in row.items()
                                             if pd.notna(value)})
+        res = {"verdicts": verdicts, "alerts": alerts, "data": df, "explained": set(),
+               "_shap": {"reference_sessions": reference_sessions, "reference": None}}
+        if explain:
+            with self._timer("shap"):
+                self.explain(res)
         self.timings["total"] = time.perf_counter() - t0
-        return {"verdicts": verdicts, "alerts": alerts, "timings": dict(self.timings), "data": df}
+        res["timings"] = dict(self.timings)
+        return res
+
+    def explain(self, res: dict, session_ids: list[str] | None = None) -> float:
+        """SHAP (P7.2) des alertes de `res` : toutes, ou seulement `session_ids`.
+
+        Remplit alert["top_features"] et res["explained"] ; renvoie la durée en secondes, SANS la
+        préparation de la référence bénigne (faite une fois par analyse, notée à part dans
+        res["timings"]["shap_reference"]). Une alerte déjà expliquée n'est pas recalculée."""
+        t0 = time.perf_counter()
+        prep = 0.0
+        verdicts, df, alerts = res["verdicts"], res["data"], res["alerts"]
+        explained = res.setdefault("explained", set())
+        ids = verdicts["session_id"].astype(str)
+        wanted = verdicts["alert"].eq(1) & ~ids.isin(explained)
+        if session_ids is not None:
+            wanted &= ids.isin([str(s) for s in session_ids])
+        if not wanted.any():
+            return time.perf_counter() - t0
+        targets = verdicts.assign(alert=wanted.astype("int8"))
+        sequence_explanations = self.sequence_models.explain(targets) if self.sequence_models else {}
+        model_flags = targets.columns.intersection(["ae_alert", "iforest_alert"])
+        explainable = wanted & targets[model_flags].any(axis=1)
+        explainable &= ~ids.isin(sequence_explanations)
+        explanations = {}
+        if explainable.any():
+            if res.get("_shap", {}).get("reference") is None:
+                t_ref = time.perf_counter()
+                self._shap_reference(res)
+                prep = time.perf_counter() - t_ref
+                if "timings" in res:
+                    res["timings"]["shap_reference"] = prep
+            explanations = explain_alerts(df, targets.assign(alert=explainable),
+                                          self._shap_reference(res), self._shap_scorers)
+        explanations.update(sequence_explanations)
+        done = set(ids[wanted])
+        for alert in alerts:
+            sid = str(alert["session_id"])
+            if sid in done:
+                alert["top_features"] = explanations.get(sid, [])
+        explained |= done
+        return time.perf_counter() - t0 - prep
+
+    def _shap_reference(self, res: dict) -> pd.DataFrame:
+        """Sessions bénignes d'entraînement servant de référence SHAP (calculées une fois par résultat)."""
+        cache = res.setdefault("_shap", {"reference_sessions": None, "reference": None})
+        if cache["reference"] is None:
+            reference = self.shap_reference
+            reference_sessions = cache["reference_sessions"]
+            if reference is None and reference_sessions is not None:
+                groups = {t: g for g, types in GROUPS.items() for t in types}
+                samples = [rows.sample(min(len(rows), BACKGROUND_SIZE), random_state=0)
+                           for _, rows in reference_sessions.groupby(reference_sessions["session_type"].map(groups))]
+                if samples:
+                    reference = self.features(pd.concat(samples))
+            if reference is None:
+                reference = benign_training_rows(res["data"])
+            cache["reference"] = reference
+        return cache["reference"]
 
 
 def main():
