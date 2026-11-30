@@ -27,11 +27,11 @@ STEP_LABELS = {
     "load_sessions": "Lecture des sessions",
     "extract": "Extraction (PCAP → journaux)",
     "sessionize": "Sessionisation",
-    "features": "Features (P4 + P5)",
-    "score": "Scores des détecteurs (P6)",
+    "features": "Calcul des features",
+    "score": "Scores des détecteurs",
     "verdict": "Verdict",
     "alerts": "Alertes JSON",
-    "shap": "Explications SHAP (P7.2)",
+    "shap": "Explications SHAP",
     "shap_reference": "Préparation SHAP (une fois par analyse)",
 }
 ONE_TIME_STEPS = {"load_models", "shap_reference"}   # non comptés dans la latence

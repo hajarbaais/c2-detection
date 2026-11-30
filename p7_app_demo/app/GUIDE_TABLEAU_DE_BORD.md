@@ -77,7 +77,7 @@ La page s'ouvre sur <http://localhost:8501>. Le premier lancement prend ~7 s (ch
 | Élément | Rôle |
 |---|---|
 | **Source des données** | trois modes, voir ci-dessous |
-| **Dossier output de P2** / **Sessions** | mode « Sorties P2 » : le dossier qui contient `sessions_pcap.parquet`, et le nombre de sessions tirées au hasard (**5 000 par défaut** ; 0 = toutes) |
+| **Dossier des sessions** / **Sessions** | mode « Sessions déjà calculées » : le dossier qui contient `sessions_pcap.parquet`, et le nombre de sessions tirées au hasard (**5 000 par défaut** ; 0 = toutes) |
 | **Analyser** / **Générer** | lance l'analyse |
 | **Lecture** | légende des couleurs : sévérité et sens des barres SHAP |
 | **Chaîne de traitement** | rappel du pipeline P2 → P7 |
@@ -88,7 +88,7 @@ La page s'ouvre sur <http://localhost:8501>. Le premier lancement prend ~7 s (ch
 | Mode | Ce qu'il fait | Quand l'utiliser |
 |---|---|---|
 | **Démo (données simulées)** | données inventées, aucun fichier ni modèle nécessaire. Bandeau « Données simulées » | développement, **secours en soutenance** si un fichier manque |
-| **Sorties P2 déjà calculées** | rejoue la vraie chaîne sur les sorties P2/P4/P5 avec les vrais modèles | **la démo principale** |
+| **Sessions déjà calculées** | rejoue la vraie chaîne sur les sorties P2/P4/P5 avec les vrais modèles | **la démo principale** |
 | **Déposer un PCAP** | dépôt d'une capture (200 Mo max, signature vérifiée, nom généré, jamais exécutée, supprimée après) | ⏳ attend `extract` / `sessionize` de **P7.1** (Wassima / Hajar). En attendant, un message clair s'affiche |
 
 ---
@@ -99,8 +99,8 @@ La page s'ouvre sur <http://localhost:8501>. Le premier lancement prend ~7 s (ch
 
 - Le **point vert** et « Surveillance réseau · métadonnées uniquement, aucun déchiffrement » rappellent le principe
   du projet : on ne lit jamais le contenu chiffré.
-- Les **étapes** (P2 Sessions → … → P7.2 SHAP) montrent la chaîne de traitement et le lot de chaque membre.
-- La **pastille** du bas indique la source analysée (ex. « Sorties P2 (P2_output) » ou « Données simulées »).
+- Les **étapes numérotées** (01 Sessions → … → 05 Explications SHAP) montrent la chaîne de traitement.
+- La **pastille** du bas indique la source analysée (ex. « Sessions calculées (P2_output) » ou « Données simulées »).
 
 ---
 
@@ -171,7 +171,7 @@ identifiant de session).
 
 - **MITRE ATT&CK** : la technique associée (ex. `T1071.004` *Application Layer Protocol: DNS*, `T1071.001` pour le
   web). Le code est un lien vers la page MITRE.
-- **Alerte JSON (format SIEM, P7.3)** : l'alerte complète telle qu'elle serait envoyée à un SIEM (schéma
+- **Alerte JSON (format SIEM)** : l'alerte complète telle qu'elle serait envoyée à un SIEM (schéma
   `p7_app_demo/alert_schema.json`, Salma).
 
 ---
@@ -215,7 +215,7 @@ autoencodeur, LSTM) :
 ## 10. Présenter la démo (soutenance)
 
 1. Lancer le serveur **avant** la présentation (le premier chargement prend ~7 s).
-2. Choisir **« Sorties P2 déjà calculées »**, garder **5 000 sessions**, cliquer **Analyser**.
+2. Choisir **« Sessions déjà calculées »**, garder **5 000 sessions**, cliquer **Analyser**.
 3. Montrer les **chiffres clés** et le **temps de détection** (vert, < 5 s).
 4. **Cas suspect** : activer « Alertes seulement », cliquer une alerte de sévérité **moyenne ou haute**, lire la
    phrase SHAP, montrer la technique **MITRE** et le **chronomètre** de l'alerte.

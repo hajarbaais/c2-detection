@@ -39,7 +39,7 @@ Un fichier manquant désactive le détecteur concerné, sans erreur. Seul `sessi
 | Source | Ce qui est appelé | État |
 |---|---|---|
 | **Démo (données simulées)** | `dashboard_lib.demo_result()` | ✅ Marche sans données ni modèles. Bandeau « Données simulées » toujours affiché |
-| **Sorties P2 déjà calculées** | `C2Pipeline.run_from_p2_output()` | ✅ Code prêt. Nécessite `sessions_pcap.parquet` (P2), `features_dns.parquet` (P4) et les modèles de `p6_models/models/` (Drive) |
+| **Sessions déjà calculées** | `C2Pipeline.run_from_p2_output()` | ✅ Code prêt. Nécessite `sessions_pcap.parquet` (P2), `features_dns.parquet` (P4) et les modèles de `p6_models/models/` (Drive) |
 | **Déposer un PCAP** | `C2Pipeline.run_pcap()` | ⏳ L'interface est prête, mais `extract` / `sessionize` lèvent encore `NotImplementedError` (P7.1). Un message clair s'affiche en attendant |
 
 ## Les 4 éléments de la tâche

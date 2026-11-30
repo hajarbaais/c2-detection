@@ -113,7 +113,7 @@ def test_sequence_checkpoints_need_p5_sequences(tmp_path):
 
 def test_shap_step_has_a_label():
     frame = lib.timings_frame({"score": 0.1, "shap": 0.4, "total": 0.5})
-    assert "Explications SHAP (P7.2)" in frame["étape"].tolist()
+    assert "Explications SHAP" in frame["étape"].tolist()
 
 
 def test_summary_counts_alerts_by_severity(demo):

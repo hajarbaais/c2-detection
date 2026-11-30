@@ -230,7 +230,7 @@ st.sidebar.markdown('<div class="c2-brand"><div class="logo">🛡️</div><div><
                     '<div class="tag">Détection Command &amp; Control</div></div></div>', unsafe_allow_html=True)
 st.sidebar.caption("Détection de trafic Command & Control par apprentissage automatique.")
 source = st.sidebar.radio("Source des données",
-                          ["Déposer un PCAP", "Sorties P2 déjà calculées", "Démo (données simulées)"],
+                          ["Déposer un PCAP", "Sessions déjà calculées", "Démo (données simulées)"],
                           index=2)
 
 if source == "Déposer un PCAP":
@@ -250,16 +250,16 @@ if source == "Déposer un PCAP":
             except ValueError as e:
                 st.sidebar.error(str(e))
             except NotImplementedError:
-                st.sidebar.warning("L'analyse d'un PCAP n'est pas encore branchée dans le pipeline "
-                                   "(P7.1 : extract / sessionize). Utiliser « Sorties P2 » ou « Démo ».")
+                st.sidebar.warning("L'analyse directe d'un PCAP n'est pas encore disponible (extraction en cours "
+                                   "d'intégration). Utiliser « Sessions déjà calculées » ou « Démo ».")
             except Exception as e:
                 st.sidebar.error(f"Erreur pendant l'analyse — {type(e).__name__} : {e}")
             finally:
                 if path is not None:
                     path.unlink(missing_ok=True)   # rien ne reste sur le disque
 
-elif source == "Sorties P2 déjà calculées":
-    p2 = st.sidebar.text_input("Dossier output de P2", os.environ.get("C2_P2_DIR", ""),
+elif source == "Sessions déjà calculées":
+    p2 = st.sidebar.text_input("Dossier des sessions", os.environ.get("C2_P2_DIR", ""),
                                help="Contient sessions_pcap.parquet (Drive de l'équipe).")
     limit = st.sidebar.number_input("Sessions (0 = toutes)", min_value=0, value=5000, step=1000)
     if st.sidebar.button("Analyser", type="primary", width="stretch"):
@@ -267,7 +267,7 @@ elif source == "Sorties P2 déjà calculées":
             st.sidebar.error("sessions_pcap.parquet introuvable dans ce dossier.")
         else:
             if not (REPO / "p4_features_dns_time" / "output" / "features_dns.parquet").exists():
-                st.sidebar.warning("features_dns.parquet (P4) absent de p4_features_dns_time/output/ : "
+                st.sidebar.warning("features_dns.parquet absent de p4_features_dns_time/output/ : "
                                    "les règles DNS et les détecteurs qui en dépendent sont désactivés.")
             pipe, err = pipeline_or_error()
             if err:
@@ -277,7 +277,7 @@ elif source == "Sorties P2 déjà calculées":
                     with st.spinner("Analyse des sessions…"):
                         st.session_state["res"] = run_timed(pipe.run_from_p2_output, Path(p2),
                                                             limit=int(limit) or None, explain=False)
-                        st.session_state["res_label"] = f"Sorties P2 ({Path(p2).name})"
+                        st.session_state["res_label"] = f"Sessions calculées ({Path(p2).name})"
                 except Exception as e:
                     st.sidebar.error(f"Erreur pendant l'analyse — {type(e).__name__} : {e}")
 
@@ -296,9 +296,9 @@ st.sidebar.markdown(
     f'<b>SHAP</b> : <span style="color:{C2_COLOR}">■</span> pousse vers C2 · '
     f'<span style="color:{NORMAL_COLOR}">■</span> vers normal</div>', unsafe_allow_html=True)
 with st.sidebar.expander("Chaîne de traitement"):
-    st.markdown("PCAP → **P2** sessions → **P4/P5** features → **P6** modèles "
-                "(règles, Isolation Forest, autoencodeur, LSTM, Transformer) → **P7.3** alertes JSON + MITRE "
-                "→ **P7.2** explications SHAP → ce tableau de bord.")
+    st.markdown("Capture réseau (PCAP) → **sessions** → **features** (DNS, temps, TLS, séquences) → "
+                "**détecteurs** (règles, Isolation Forest, autoencodeur, LSTM, Transformer) → "
+                "**alertes JSON + MITRE** → **explications SHAP** → ce tableau de bord.")
 
 # ---------------------------------------------------------------- en-tête
 res = st.session_state.get("res")
@@ -306,8 +306,8 @@ label = st.session_state.get("res_label", "")
 chips = f'<span class="c2-chip">📂 {esc(label)}</span>' if label and not (res or {}).get("simulated") else ""
 if res is not None and res.get("simulated"):
     chips += '<span class="c2-chip warn">🧪 Données simulées</span>'
-PIPE_STEPS = [("P2", "Sessions"), ("P4·P5", "Features"), ("P6", "Détecteurs"), ("P7.3", "Alertes + MITRE"),
-              ("P7.2", "SHAP")]
+PIPE_STEPS = [("01", "Sessions"), ("02", "Features"), ("03", "Détecteurs"), ("04", "Alertes + MITRE"),
+              ("05", "Explications SHAP")]
 pipe_html = '<span class="c2-arrow">→</span>'.join(
     f'<span class="c2-step"><small>{k}</small>{v}</span>' for k, v in PIPE_STEPS)
 st.markdown(f'<div class="c2-hero"><div class="c2-radar"></div>'
@@ -454,7 +454,7 @@ with tab_inv:
                 f'{esc(m.get("technique_id"))}</a> · {esc(m.get("name"))}</span>' for m in mitre),
                 unsafe_allow_html=True)
         if alert:
-            with st.expander("Alerte JSON (format SIEM, P7.3)"):
+            with st.expander("Alerte JSON (format SIEM)"):
                 st.json(alert)
 
     with right:
@@ -464,7 +464,7 @@ with tab_inv:
             st.caption("Les explications sont calculées pour les sessions en alerte.")
         elif shap.empty:
             st.info("Pas d'explication SHAP pour cette alerte : elle vient seulement des règles, "
-                    "ou aucune session bénigne de référence n'existe pour ce groupe (P7.2).")
+                    "ou aucune session bénigne de référence n'existe pour ce groupe.")
         else:
             st.markdown(lib.explain_sentence(shap))
             shap = shap.assign(feature=shap["name"].map(lib.feature_label),
