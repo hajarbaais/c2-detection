@@ -48,15 +48,20 @@ from p6_01_rule_baselines import predict as rules_predict  # noqa: E402
 from p6_01_rule_baselines import rule_scores, RULES  # noqa: E402
 from p6_tls import apply_tls_reference, load_reference, merge_p5  # noqa: E402
 
+sys.path.insert(0, str(REPO / "experiments"))      # build_pairs (detecteur web par paire de Salma)
+sys.path.insert(0, str(REPO / "p4_features_dns_time" / "scripts"))  # periodicity (utilise par build_pairs)
+
 P5_DIR = REPO / "p5_features_tls_seq" / "output"   # features_tls.parquet d'Imane (mode hors-ligne)
 AE_FILE = "autoencoder.pt"
+GBM_WEB_FILE = "gbm_web.joblib"                     # detecteur paire + reputation (Salma, gradient boosting)
+GBM_DNS_FILE = "gbm_dns.joblib"                     # detecteur DNS entropie/rythme (Salma, gradient boosting)
 
 
 class C2Pipeline:
     """Chaîne de détection. Instancier une fois, appeler run_*() pour chaque capture."""
 
     def __init__(self, models_dir: Path = MODELS_DIR, use_iforest: bool = True,
-                 use_autoencoder: bool = True, p5_dir: Path | None = P5_DIR):
+                 use_autoencoder: bool = True, use_gbm: bool = True, p5_dir: Path | None = P5_DIR):
         self.timings: dict[str, float] = {}
         self.p5_dir = Path(p5_dir) if p5_dir else None
         with self._timer("load_models"):
@@ -64,6 +69,7 @@ class C2Pipeline:
             self.rule_thresholds = self._load_rule_thresholds(models_dir)
             self.tls_reference = load_reference(models_dir)
             self.autoencoder = self._load_autoencoder(models_dir) if use_autoencoder else None
+            self.gbm = self._load_gbm(models_dir) if use_gbm else {}
             # TODO S3 : self.sequence_model = torch.load(...)  (LSTM, Wassima)
 
     # ------------------------------------------------------------------ utilitaires
@@ -93,6 +99,32 @@ class C2Pipeline:
             print(f"[pipeline] aucun modèle dans {models_dir} : lancer p6_02_isolation_forest.py "
                   "(seules les règles seront utilisées)")
         return models
+
+    @staticmethod
+    def _load_gbm(models_dir: Path) -> dict:
+        """Detecteurs gradient boosting de Salma (gbm_web/gbm_dns.joblib) : paire+reputation et DNS.
+
+        Les entrainer + sauvegarder : python -I experiments/train_pipeline_detectors.py --p2 ... --unified ...
+        """
+        import joblib
+        gbm = {}
+        for key, fn in (("web", GBM_WEB_FILE), ("dns", GBM_DNS_FILE)):
+            path = Path(models_dir) / fn
+            if path.exists():
+                try:
+                    gbm[key] = joblib.load(path)
+                except Exception as e:                       # sklearn cassé, version, etc.
+                    print(f"[pipeline] {fn} present mais non charge ({e})")
+        if gbm:
+            print(f"[pipeline] detecteur gradient boosting (Salma) actif : {sorted(gbm)} "
+                  "(prime sur l'Isolation Forest)")
+        return gbm
+
+    @staticmethod
+    def _gbm_ensemble_score(art: dict, X) -> np.ndarray:
+        """Moyenne des decision_function normalises (meme echelle qu'a l'entrainement)."""
+        return np.mean([(m.decision_function(X) - mu) / sd
+                        for m, (mu, sd) in zip(art["models"], art["norms"])], axis=0)
 
     @staticmethod
     def _load_autoencoder(models_dir: Path):
@@ -165,8 +197,47 @@ class C2Pipeline:
             ae = self.autoencoder["score"](groups, df)
             out["ae_score"] = ae["ae_score"].to_numpy()
             out["ae_alert"] = ae["ae_alert"].astype(bool).to_numpy()
+        # detecteur gradient boosting de Salma (web par paire + DNS) : plus precis que l'Isolation Forest
+        out["gbm_score"] = np.nan
+        out["gbm_alert"] = False
+        if self.gbm:
+            self._score_gbm(df, out)
         # TODO S3 : out["lstm_score"], out["lstm_alert"]
         return out
+
+    def _score_gbm(self, df: pd.DataFrame, out: pd.DataFrame) -> None:
+        """Remplit gbm_score / gbm_alert : DNS au niveau session, web au niveau PAIRE (re-mappe)."""
+        gd = self.gbm.get("dns")
+        if gd is not None:
+            m = (df["group"] == "dns").to_numpy()
+            if m.any() and self._usable(df, gd["columns"], "gbm", "dns"):
+                s = self._gbm_ensemble_score(gd, to_matrix(df[m], gd["columns"]))
+                out.loc[m, "gbm_score"] = s
+                out.loc[m, "gbm_alert"] = s > gd["threshold"]
+        gw = self.gbm.get("web")
+        if gw is not None:
+            web = df[df["group"] == "web"]
+            if not len(web):
+                return
+            try:
+                from exp2_pair_beaconing import build_pairs   # paires machine<->serveur
+            except Exception as e:                            # torch/sklearn absent : on saute le web
+                print(f"[pipeline] gbm web ignore ({e})")
+                return
+            try:
+                P = build_pairs(web, gw["dst_rep"])            # dst_rep = reputation du benin de train (dict)
+            except KeyError as e:                             # colonnes label/family/split absentes (pcap live)
+                print(f"[pipeline] gbm web ignore (colonne manquante {e})")
+                return
+            if not len(P):
+                return
+            X = np.nan_to_num(P[gw["columns"]].to_numpy("float32"), nan=0.0, posinf=0.0, neginf=0.0)
+            s = self._gbm_ensemble_score(gw, X)
+            by_pair = {(r.src_ip_hash, r.dst_ip_hash): (sc, sc > gw["threshold"])
+                       for r, sc in zip(P.itertuples(), s)}
+            keys = list(zip(web["src_ip_hash"], web["dst_ip_hash"]))
+            out.loc[web.index, "gbm_score"] = [by_pair.get(k, (np.nan, False))[0] for k in keys]
+            out.loc[web.index, "gbm_alert"] = [by_pair.get(k, (np.nan, False))[1] for k in keys]
 
     def verdict(self, scores: pd.DataFrame) -> pd.DataFrame:
         """Scores -> verdict final. Provisoire : alerte si AU MOINS un détecteur alerte.
@@ -174,7 +245,12 @@ class C2Pipeline:
         TODO S3 (Oumaima, P6.6) : remplacer par la fusion calibrée AE + séquentiel.
         """
         v = scores.copy()
-        alert_cols = [c for c in v.columns if c.endswith("_alert")]
+        if self.gbm and "gbm_alert" in v.columns:
+            # le detecteur de Salma prime : on n'utilise PAS l'Isolation Forest dans le verdict
+            # (il sur-alerte le trafic automatique benin : pub, CDN, telemetrie)
+            alert_cols = [c for c in ("gbm_alert", "rules_alert") if c in v.columns]
+        else:
+            alert_cols = [c for c in v.columns if c.endswith("_alert")]
         v["alert"] = v[alert_cols].any(axis=1).astype("int8")
         v["detectors"] = v[alert_cols].apply(lambda r: ",".join(c[:-6] for c in alert_cols if r[c]), axis=1)
         return v
