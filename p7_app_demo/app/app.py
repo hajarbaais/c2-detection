@@ -431,6 +431,14 @@ with tab_inv:
         if shap.empty and selected["alerte"]:
             shap = lib.pair_shap_frame(selected["session_id"])   # web : SHAP par paire precalcule (Farah)
             pair_shap = not shap.empty
+        live_shap = False
+        if shap.empty and selected["alerte"] and not res.get("simulated"):
+            pipe, err = pipeline_or_error()                      # dernier recours : SHAP gbm EN DIRECT
+            if pipe is not None:
+                with st.spinner("Calcul de l'explication SHAP…"):
+                    feats = pipe.explain_gbm(res, selected["session_id"])
+                shap = lib.shap_frame({"top_features": feats})
+                live_shap = not shap.empty
         if not selected["alerte"]:
             st.caption("Les explications sont calculées pour les sessions en alerte.")
         elif shap.empty:
@@ -452,8 +460,10 @@ with tab_inv:
             st.caption("Le graphe SHAP détaillé s'affiche pour les alertes DNS (modèle) et les alertes web "
                        "du périmètre de test ; pour les autres, voici la raison ci-dessus.")
         else:
-            if pair_shap:
+            if pair_shap or (live_shap and selected["type"] != "dns"):
                 st.caption("Explication au niveau de la **paire** machine↔serveur (le modèle web décide par paire).")
+            elif live_shap:
+                st.caption("Explication du **modèle (gbm)** pour cette session DNS.")
             st.markdown(lib.explain_sentence(shap))
             shap = shap.assign(feature=shap["name"].map(lib.feature_label),
                                valeur=shap["value"].map(lambda v: "" if pd.isna(v) else f"{v:g}"))

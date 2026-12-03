@@ -242,6 +242,7 @@ class C2Pipeline:
 
     def _score_gbm(self, df: pd.DataFrame, out: pd.DataFrame) -> None:
         """Remplit gbm_score / gbm_alert : DNS au niveau session, web au niveau PAIRE (re-mappe)."""
+        self._pairs = None   # reinitialise les paires conservees (SHAP web en direct)
         gd = self.gbm.get("dns")
         if gd is not None:
             m = (df["group"] == "dns").to_numpy()
@@ -280,6 +281,7 @@ class C2Pipeline:
             g = web.groupby(["src_ip_hash", "dst_ip_hash"]).size()
             keys = g[g >= gw["minc"]].reset_index()[["src_ip_hash", "dst_ip_hash"]]
             P = pd.concat([P.reset_index(drop=True), keys.reset_index(drop=True)], axis=1)
+            self._pairs = P   # conserve les paires (features + cles + label) pour le SHAP web en direct
             X = np.nan_to_num(P[gw["columns"]].to_numpy("float32"), nan=-1.0, posinf=0.0, neginf=0.0)
             s = self._gbm_ensemble_score(gw, X)
             known = set(gw.get("known_c2", []))   # liste d'IOC : serveurs deja vus comme C2 au train
@@ -387,6 +389,7 @@ class C2Pipeline:
                     alert["scores"].update({name: round(float(value), 4) for name, value in row.items()
                                             if pd.notna(value)})
         res = {"verdicts": verdicts, "alerts": alerts, "data": df, "explained": set(),
+               "_pairs": getattr(self, "_pairs", None),   # paires web (pour le SHAP web en direct au clic)
                "_shap": {"reference_sessions": reference_sessions, "reference": None}}
         if explain:
             with self._timer("shap"):
@@ -434,6 +437,46 @@ class C2Pipeline:
                 alert["top_features"] = explanations.get(sid, [])
         explained |= done
         return time.perf_counter() - t0 - prep
+
+    def explain_gbm(self, res: dict, session_id) -> list[dict]:
+        """SHAP EN DIRECT du detecteur gbm pour UNE session : DNS par session, web par PAIRE.
+
+        Sert de dernier recours quand le SHAP standard est vide (alerte DNS par regles, alerte web
+        hors du perimetre precalcule). Renvoie [{name, value, impact}, ...] (max 3)."""
+        from shap_explanations import BACKGROUND_SIZE, explain_top_features  # noqa: E402
+        df = res["data"]
+        row = df[df["session_id"].astype(str) == str(session_id)]
+        if row.empty:
+            return []
+        group = row["group"].iloc[0]
+        try:
+            if group == "dns" and self.gbm.get("dns"):
+                art = self.gbm["dns"]
+                lbl = df["label"] if "label" in df else pd.Series(0, index=df.index)
+                benign = df[(df["group"] == "dns") & (lbl == 0)]
+                if benign.empty:
+                    return []
+                bg = benign.sample(min(len(benign), BACKGROUND_SIZE), random_state=0)
+                score = lambda r: self._gbm_ensemble_score(art, to_matrix(r, art["columns"]))  # noqa: E731
+                return explain_top_features(score, row, bg, art["columns"])[0]
+            if group == "web" and self.gbm.get("web"):
+                P = res.get("_pairs")
+                if P is None or not len(P):
+                    return []
+                pr = P[(P["src_ip_hash"] == row["src_ip_hash"].iloc[0])
+                       & (P["dst_ip_hash"] == row["dst_ip_hash"].iloc[0])]
+                benign = P[P["label"] == 0]
+                if pr.empty or benign.empty:
+                    return []
+                art = self.gbm["web"]
+                bg = benign.sample(min(len(benign), BACKGROUND_SIZE), random_state=0)
+                def score(r):
+                    x = np.nan_to_num(r[art["columns"]].to_numpy("float32"), nan=-1.0, posinf=0.0, neginf=0.0)
+                    return self._gbm_ensemble_score(art, x)
+                return explain_top_features(score, pr, bg, art["columns"])[0]
+        except Exception as e:                               # SHAP indispo : on degrade proprement
+            print(f"[pipeline] SHAP gbm en direct indisponible ({e})")
+        return []
 
     def _shap_reference(self, res: dict) -> pd.DataFrame:
         """Sessions bénignes d'entraînement servant de référence SHAP (calculées une fois par résultat)."""
