@@ -175,10 +175,11 @@ def fmt_int(n: int) -> str:
 @st.cache_resource(show_spinner="Chargement des modèles…")
 def get_pipeline():
     """C2Pipeline est instancié UNE fois par serveur (contrainte < 5 s : pas de rechargement des modèles)."""
-    from pipeline import MODELS_DIR, P5_DIR, C2Pipeline
-    lstm, transformer = lib.sequence_checkpoints(MODELS_DIR, P5_DIR)
-    pipe = C2Pipeline(lstm_path=lstm, transformer_path=transformer)
-    pipe.warm_up_shap()   # import SHAP + références : une fois ici, pas à chaque alerte
+    from pipeline import C2Pipeline
+    # LSTM/Transformer desactives : ils ne pilotent pas le verdict (gbm + regles) et leur scoring
+    # sur toutes les sessions ralentit beaucoup l'analyse. Le SHAP est couvert par gbm DNS + sidecar paire.
+    pipe = C2Pipeline()
+    pipe.warm_up_shap()   # import SHAP : une fois ici, pas a chaque alerte
     return pipe
 
 
