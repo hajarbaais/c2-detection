@@ -434,8 +434,23 @@ with tab_inv:
         if not selected["alerte"]:
             st.caption("Les explications sont calculées pour les sessions en alerte.")
         elif shap.empty:
-            st.info("Pas d'explication SHAP pour cette alerte : elle vient seulement des règles, "
-                    "ou aucune session bénigne de référence n'existe pour ce groupe (P7.2).")
+            dets = str(selected["détecteurs"] or "")
+            why = []
+            if "gbm" in dets:
+                if selected["type"] == "dns":
+                    why.append("le **modèle (gbm)** a repéré un profil d'exfiltration DNS "
+                               "(entropie et volume de requêtes anormaux)")
+                else:
+                    why.append("le **modèle (gbm)** a repéré un **balisage** suspect de la paire "
+                               "machine↔serveur (périodicité, persistance, réputation faible) "
+                               "ou un serveur déjà connu comme C2")
+            if "rules" in dets:
+                why.append("une **règle experte** a été franchie (entropie, longueur, périodicité "
+                           "ou régularité DNS au-dessus du seuil)")
+            msg = " ; ".join(why) if why else "signalé par un détecteur, sans explication détaillée disponible"
+            st.markdown(f"**Pourquoi cette alerte :** {msg}.")
+            st.caption("Le graphe SHAP détaillé s'affiche pour les alertes DNS (modèle) et les alertes web "
+                       "du périmètre de test ; pour les autres, voici la raison ci-dessus.")
         else:
             if pair_shap:
                 st.caption("Explication au niveau de la **paire** machine↔serveur (le modèle web décide par paire).")
