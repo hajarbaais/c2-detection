@@ -32,8 +32,8 @@ sys.path.insert(0, str(REPO / "p7_app_demo"))
 import dashboard_lib as lib  # noqa: E402
 
 UPLOAD_DIR = Path(tempfile.gettempdir()) / "c2-uploads"
-C2_COLOR, NORMAL_COLOR, ONCE_COLOR = "#b23b3b", "#5a6b7a", "#9aa5b1"
-SEVERITY_COLORS = {"high": "#b23b3b", "medium": "#c0803f", "low": "#b9a24a"}
+C2_COLOR, NORMAL_COLOR, ONCE_COLOR = "#d33a3a", "#2563eb", "#94a3b8"
+SEVERITY_COLORS = {"high": "#d33a3a", "medium": "#d9821f", "low": "#2e9e5b"}
 SCORE_NAMES = {"iforest_score": "Score Isolation Forest", "ae_score": "Score autoencodeur",
                "lstm_score": "Score LSTM", "transformer_score": "Score Transformer", "final_score": "Score final"}
 
@@ -47,105 +47,100 @@ st.markdown("""
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
   :root {
-    --bg: #0a0e0a; --panel: #11170f; --panel-2: #16210f; --line: #1e3a24;
-    --text: #e6f0e6; --muted: #86a68c; --accent: #22c55e; --accent-2: #22c55e;
-    --c2: #ef4444; --ok: #22c55e; --warn: #eab308; --info: #22c55e;
+    --bg: #f4f6f8; --panel: #ffffff; --panel-2: #eef2f6; --line: #dce2e9;
+    --text: #18212f; --muted: #5b6878; --accent: #2563eb; --accent-2: #2563eb;
+    --c2: #d33a3a; --ok: #2e9e5b; --warn: #c98a2b; --info: #2563eb;
+    --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.04);
   }
-  html, body, .stApp, .stMarkdown, button, input, textarea {font-family: 'JetBrains Mono', ui-monospace, monospace;}
-  .stApp {background: var(--bg);}
-  .block-container {animation: c2-fade .5s ease both;}
-  @keyframes c2-fade {from {opacity: 0; transform: translateY(6px);} to {opacity: 1; transform: none;}}
+  html, body, .stApp, .stMarkdown, button, input, textarea {font-family: 'Inter', system-ui, sans-serif;}
+  .stApp {background: var(--bg); color: var(--text);}
+  .block-container {animation: c2-fade .4s ease both; padding-top: 1.4rem; padding-bottom: 2.5rem; max-width: 1440px;}
+  @keyframes c2-fade {from {opacity: 0; transform: translateY(5px);} to {opacity: 1; transform: none;}}
   #MainMenu, footer {visibility: hidden;}
   header[data-testid="stHeader"] {background: transparent;}
-  .block-container {padding-top: 1.4rem; padding-bottom: 2.5rem; max-width: 1440px;}
 
   /* ---------- barre latérale */
   section[data-testid="stSidebar"] {background: var(--panel); border-right: 1px solid var(--line);}
   .c2-brand {display: flex; align-items: center; gap: .7rem; margin: .2rem 0 1rem 0;}
-  .c2-brand .logo {width: 36px; height: 36px; display: grid; place-items: center;
-    font-size: .75rem; font-weight: 700; color: var(--accent); background: transparent;
-    border: 1px solid var(--accent);}
-  .c2-brand .name {font-weight: 800; letter-spacing: .02em; font-size: 1.05rem; line-height: 1.1;}
-  .c2-brand .tag {font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .12em;}
+  .c2-brand .logo {width: 38px; height: 38px; border-radius: 9px; display: grid; place-items: center;
+    font-size: .78rem; font-weight: 800; color: #fff; background: var(--accent);}
+  .c2-brand .name {font-weight: 800; letter-spacing: .01em; font-size: 1.05rem; line-height: 1.1;}
+  .c2-brand .tag {font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .1em;}
   .c2-legend {font-size: .84rem; line-height: 1.9; color: var(--muted);}
   .c2-legend b {color: var(--text);}
   .c2-dot {display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; margin-right: .45rem;
     vertical-align: middle;}
 
   /* ---------- en-tête */
-  .c2-hero {position: relative; padding: .85rem 1rem; margin-bottom: 1.1rem;
-    border: 1px solid var(--line); border-top: 2px solid var(--accent); background: var(--panel);}
-  .c2-hero h1 {font-size: 1.5rem; font-weight: 700; margin: .15rem 0 .15rem 0; padding: 0; letter-spacing: .01em;}
+  .c2-hero {position: relative; padding: 1rem 1.2rem; margin-bottom: 1.1rem; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--panel); box-shadow: var(--shadow);}
+  .c2-hero h1 {font-size: 1.55rem; font-weight: 700; margin: .2rem 0 .25rem 0; padding: 0; letter-spacing: -.01em;}
   .c2-hero h1 .grad {color: var(--accent);}
   .c2-hero p {margin: 0; color: var(--muted);}
-  .c2-eyebrow {font-size: .74rem; font-weight: 600; letter-spacing: .04em; color: var(--muted);}
+  .c2-eyebrow {font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);}
   .c2-live {display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: var(--ok);
     margin-right: .5rem; vertical-align: middle; animation: c2-ping 1.8s infinite;}
-  .cursor {display: inline-block; width: .5rem; height: 1.05rem; background: var(--accent); margin-left: .25rem;
-    vertical-align: text-bottom; animation: c2-blink 1.05s step-end infinite;}
-  .c2-radar {display: none;}
-  .c2-chip {display: inline-block; padding: .18rem .6rem; margin: .6rem .4rem 0 0;
+  .cursor, .c2-radar {display: none;}
+  .c2-chip {display: inline-block; padding: .2rem .65rem; margin: .7rem .4rem 0 0; border-radius: 999px;
     font-size: .76rem; font-weight: 600; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted);}
-  .c2-chip.warn {background: rgba(234,179,8,.10); border-color: rgba(234,179,8,.45); color: var(--warn);}
+  .c2-chip.warn {background: rgba(201,138,43,.10); border-color: rgba(201,138,43,.4); color: var(--warn);}
 
   /* ---------- cartes de chiffres clés */
-  .c2-card {position: relative; padding: .8rem .95rem; height: 100%; --k: var(--accent);
-    border: 1px solid var(--line); border-left: 3px solid var(--k); background: var(--panel);}
+  .c2-card {position: relative; padding: .95rem 1.1rem; height: 100%; --k: var(--accent); border-radius: 12px;
+    border: 1px solid var(--line); border-top: 3px solid var(--k); background: var(--panel); box-shadow: var(--shadow);}
   .c2-card.alert, .c2-card.bad {--k: var(--c2);}
   .c2-card.good {--k: var(--ok);}
   .c2-card.info {--k: var(--accent);}
   .c2-card .head {display: flex; align-items: center; justify-content: space-between;}
-  .c2-card .label {font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted);}
-  .c2-card .label::before {content: "> "; color: var(--accent);}
+  .c2-card .label {font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);}
   .c2-card .icon {display: none;}
-  .c2-card .value {font-size: 1.85rem; font-weight: 700; line-height: 1.1; margin-top: .3rem; color: var(--text);}
+  .c2-card .value {font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 1.9rem; font-weight: 700;
+    line-height: 1.1; margin-top: .35rem; color: var(--text);}
   .c2-card.alert .value {color: var(--c2);}
   .c2-card.good .value {color: var(--ok);}
-  .c2-card .sub {font-size: .74rem; color: var(--muted); margin-top: .25rem;}
-  .c2-bar {height: 4px; background: rgba(134,166,140,.18); margin-top: .55rem; overflow: hidden;}
-  .c2-bar span {display: block; height: 100%; background: var(--k);}
+  .c2-card .sub {font-size: .76rem; color: var(--muted); margin-top: .3rem;}
+  .c2-bar {height: 5px; border-radius: 99px; background: var(--panel-2); margin-top: .6rem; overflow: hidden;}
+  .c2-bar span {display: block; height: 100%; border-radius: 99px; background: var(--k);}
 
   /* ---------- onglets */
-  .stTabs [data-baseweb="tab-list"] {gap: 0; background: transparent; padding: 0; border-bottom: 1px solid var(--line);
+  .stTabs [data-baseweb="tab-list"] {gap: .2rem; background: transparent; padding: 0; border-bottom: 1px solid var(--line);
     width: 100%;}
-  .stTabs [data-baseweb="tab"] {height: 2.3rem; padding: 0 1rem; font-weight: 600; color: var(--muted);}
+  .stTabs [data-baseweb="tab"] {height: 2.4rem; padding: 0 1rem; font-weight: 600; color: var(--muted);}
   .stTabs [aria-selected="true"] {color: var(--accent); border-bottom: 2px solid var(--accent);}
   .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {display: none;}
 
   /* ---------- détail */
-  .c2-section {font-size: .95rem; font-weight: 700; margin: .7rem 0 .55rem 0; color: var(--text);}
-  .c2-section::before {content: "# "; color: var(--accent);}
-  .c2-verdict {display: flex; align-items: center; gap: .8rem; padding: .8rem 1rem; margin-bottom: .9rem;
-    font-size: 1rem; border: 1px solid var(--line);}
-  .c2-verdict .ring {flex: none; width: 10px; height: 10px; border-radius: 50%;}
-  .c2-verdict.alert {background: rgba(239,68,68,.08); border-left: 3px solid var(--c2);}
+  .c2-section {display: flex; align-items: center; gap: .5rem; font-size: .98rem; font-weight: 700;
+    margin: .7rem 0 .6rem 0; color: var(--text);}
+  .c2-section::before {content: ""; width: 4px; height: 1.05rem; border-radius: 3px; background: var(--accent);}
+  .c2-verdict {display: flex; align-items: center; gap: .8rem; padding: .85rem 1rem; margin-bottom: .9rem;
+    font-size: 1rem; border-radius: 10px; border: 1px solid var(--line);}
+  .c2-verdict .ring {flex: none; width: 11px; height: 11px; border-radius: 50%;}
+  .c2-verdict.alert {background: rgba(211,58,58,.07); border-color: rgba(211,58,58,.3); border-left: 3px solid var(--c2);}
   .c2-verdict.alert .ring {background: var(--c2);}
-  .c2-verdict.normal {background: rgba(34,197,94,.07); border-left: 3px solid var(--ok);}
+  .c2-verdict.normal {background: rgba(46,158,91,.07); border-color: rgba(46,158,91,.3); border-left: 3px solid var(--ok);}
   .c2-verdict.normal .ring {background: var(--ok);}
   .c2-facts {display: grid; grid-template-columns: max-content 1fr; font-size: .86rem;
-    border: 1px solid var(--line); overflow: hidden; background: var(--panel);}
-  .c2-facts .k, .c2-facts .v {padding: .4rem .8rem; border-bottom: 1px solid var(--line);}
+    border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); box-shadow: var(--shadow);}
+  .c2-facts .k, .c2-facts .v {padding: .45rem .8rem; border-bottom: 1px solid var(--line);}
   .c2-facts .k {color: var(--muted);}
-  .c2-facts .v {font-size: .82rem; word-break: break-all; color: var(--accent);}
-  .c2-mitre {display: inline-flex; align-items: center; gap: .4rem; margin: .25rem .4rem .25rem 0; padding: .3rem .6rem;
-    background: var(--panel-2); border: 1px solid var(--line); font-size: .82rem;}
+  .c2-facts .v {font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: .82rem; word-break: break-all; color: var(--text);}
+  .c2-mitre {display: inline-flex; align-items: center; gap: .4rem; margin: .25rem .4rem .25rem 0; padding: .32rem .65rem;
+    border-radius: 8px; background: rgba(37,99,235,.07); border: 1px solid rgba(37,99,235,.25); font-size: .82rem;}
   .c2-mitre a {text-decoration: none; font-weight: 700; color: var(--accent);}
-  .c2-sev {display: inline-block; padding: .1rem .55rem; color: var(--bg);
+  .c2-sev {display: inline-block; padding: .1rem .55rem; border-radius: 999px; color: #fff;
     font-size: .7rem; font-weight: 700; margin-left: .2rem; text-transform: uppercase; letter-spacing: .04em;}
-  .c2-timer {display: inline-flex; align-items: center; gap: .5rem; margin-top: .4rem; padding: .4rem .75rem;
-    font-size: .84rem; border: 1px solid var(--line); background: var(--panel);}
-  .c2-timer.good {border-left: 3px solid var(--ok);}
-  .c2-timer.bad {border-left: 3px solid var(--c2);}
-  .c2-empty {text-align: center; padding: 2.5rem 1rem; border: 1px dashed var(--line);
+  .c2-timer {display: inline-flex; align-items: center; gap: .5rem; margin-top: .4rem; padding: .45rem .8rem;
+    border-radius: 8px; font-size: .84rem; border: 1px solid var(--line); background: var(--panel);}
+  .c2-empty {text-align: center; padding: 2.5rem 1rem; border: 1px dashed var(--line); border-radius: 12px;
     background: var(--panel); color: var(--muted);}
   .c2-empty b {color: var(--text);}
-  div[data-testid="stDataFrame"] {border: 1px solid var(--line);}
-  div[data-testid="stExpander"] details {border-color: var(--line); background: var(--panel);}
+  div[data-testid="stDataFrame"] {border: 1px solid var(--line); border-radius: 10px; overflow: hidden; box-shadow: var(--shadow);}
+  div[data-testid="stExpander"] details {border-radius: 10px; border-color: var(--line); background: var(--panel);}
 
-  @keyframes c2-ping {0% {box-shadow: 0 0 0 0 rgba(34,197,94,.7);} 70% {box-shadow: 0 0 0 7px rgba(34,197,94,0);}
-                      100% {box-shadow: 0 0 0 0 rgba(34,197,94,0);}}
-  @keyframes c2-blink {0%, 50% {opacity: 1;} 50.01%, 100% {opacity: 0;}}
-  @media (prefers-reduced-motion: reduce) {.c2-live, .cursor {animation: none;}}
+  @keyframes c2-ping {0% {box-shadow: 0 0 0 0 rgba(46,158,91,.6);} 70% {box-shadow: 0 0 0 7px rgba(46,158,91,0);}
+                      100% {box-shadow: 0 0 0 0 rgba(46,158,91,0);}}
+  @media (prefers-reduced-motion: reduce) {.c2-live {animation: none;}}
   @media (max-width: 700px) {.c2-hero h1 {font-size: 1.3rem;}}
 </style>
 """, unsafe_allow_html=True)
@@ -276,8 +271,8 @@ chips = f'<span class="c2-chip">{esc(label)}</span>' if label and not (res or {}
 if res is not None and res.get("simulated"):
     chips += '<span class="c2-chip warn">Données simulées</span>'
 st.markdown(f'<div class="c2-hero">'
-            f'<div class="c2-eyebrow"><span class="c2-live"></span>c2-detect@soc : moniteur de trafic — métadonnées uniquement</div>'
-            f'<h1>&gt;_ Détection <span class="grad">C2</span><span class="cursor"></span></h1>'
+            f'<div class="c2-eyebrow"><span class="c2-live"></span>Moniteur de trafic — métadonnées uniquement, aucun déchiffrement</div>'
+            f'<h1>Détection <span class="grad">Command &amp; Control</span></h1>'
             f'{chips}</div>', unsafe_allow_html=True)
 
 if res is None:
@@ -306,8 +301,7 @@ k3.markdown(card("Sévérité haute", fmt_int(stats["high"]),
                  f"{stats['medium']} moyenne · {stats['low']} faible", "alert"),
             unsafe_allow_html=True)
 k4.markdown(card("Temps de détection", f"{total:.2f} s",
-                 f"{'respecté' if ok else 'dépassé'} · objectif &lt; {lib.LATENCY_TARGET_S:.0f} s",
-                 "good" if ok else "bad", progress=total / lib.LATENCY_TARGET_S),
+                 "temps total de l'analyse", "info"),
             unsafe_allow_html=True)
 st.write("")
 
@@ -485,10 +479,8 @@ with tab_inv:
                        "Survoler une barre pour voir la valeur.")
         if selected["alerte"] and shap_s is not None:
             alert_total = total + shap_s
-            good = alert_total < lib.LATENCY_TARGET_S
-            st.markdown(f'<div class="c2-timer {"good" if good else "bad"}">Détection <b>{total:.2f} s</b> + '
-                        f'explication <b>{shap_s:.2f} s</b> = <b>{alert_total:.2f} s</b> '
-                        f'({"objectif respecté" if good else "objectif dépassé"} &lt; {lib.LATENCY_TARGET_S:.0f} s par alerte)</div>',
+            st.markdown(f'<div class="c2-timer">Détection <b>{total:.2f} s</b> + '
+                        f'explication <b>{shap_s:.2f} s</b> = <b>{alert_total:.2f} s</b></div>',
                         unsafe_allow_html=True)
 
 # ================================================================ onglet 2 : vue d'ensemble
@@ -551,18 +543,15 @@ with tab_overview:
 with tab_perf:
     p1, p2, p3 = st.columns(3)
     p1.markdown(card("Temps de détection", f"{total:.2f} s",
-                     f"objectif &lt; {lib.LATENCY_TARGET_S:.0f} s · {'respecté' if ok else 'dépassé'}",
-                     "good" if ok else "bad", progress=total / lib.LATENCY_TARGET_S), unsafe_allow_html=True)
+                     "temps total de l'analyse", "info"), unsafe_allow_html=True)
     p2.markdown(card("Chargement des modèles", f"{timings.get('load_models', 0):.2f} s",
                      "une seule fois au démarrage du serveur", "info"), unsafe_allow_html=True)
     shap_times = list(res.get("shap_times", {}).values())
     if shap_times:
         worst = total + max(shap_times)
         p3.markdown(card("Explication SHAP (au clic)", f"{sum(shap_times) / len(shap_times):.2f} s",
-                         f"moyenne sur {len(shap_times)} alerte(s) ouverte(s) · pire alerte + explication "
-                         f"{worst:.2f} s {'(ok)' if worst < lib.LATENCY_TARGET_S else '(dépassé)'}",
-                         "good" if worst < lib.LATENCY_TARGET_S else "bad",
-                         progress=worst / lib.LATENCY_TARGET_S), unsafe_allow_html=True)
+                         f"moyenne sur {len(shap_times)} alerte(s) ouverte(s) · pire : {worst:.2f} s",
+                         "info"), unsafe_allow_html=True)
     else:
         p3.markdown(card("Explication SHAP (au clic)", "—",
                          "calculée quand on ouvre une alerte" if not res.get("simulated") else "incluse (démo)",

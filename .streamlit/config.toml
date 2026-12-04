@@ -1,12 +1,12 @@
 # Theme du tableau de bord P7 (lu quand on lance `streamlit run p7_app_demo/app/app.py` depuis la racine du depot)
-# Palette noir et vert, minimaliste.
+# SOC pro clair : fond clair, texte sombre, accent bleu.
 [theme]
-base = "dark"
-primaryColor = "#22c55e"
-backgroundColor = "#0a0e0a"
-secondaryBackgroundColor = "#11170f"
-textColor = "#e6f0e6"
-borderColor = "#1e3a24"
+base = "light"
+primaryColor = "#2563eb"
+backgroundColor = "#f4f6f8"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#18212f"
+borderColor = "#dce2e9"
 
 [browser]
 gatherUsageStats = false
