@@ -16,9 +16,25 @@ services:
       - PCAP=${PCAP:-}
     command: ["bash", "p7_app_demo/docker/smoke_test.sh"]
 
-  # Tableau de bord Streamlit : à activer quand dashboard/app.py existera (P7.5)
-  # dashboard:
-  #   image: c2-detection:0.1
-  #   ports: ["8501:8501"]
-  #   volumes: [ "../../p6_models/models:/app/p6_models/models:ro" ]
-  #   command: ["streamlit", "run", "dashboard/app.py", "--server.address=0.0.0.0"]
+  # Tableau de bord Streamlit (P7.5). Lancement :  docker compose up dashboard
+  # Puis ouvrir http://localhost:8501 et, dans la barre laterale -> "Sorties P2",
+  # saisir le chemin DANS le conteneur :  /data/p2
+  dashboard:
+    build:
+      context: ../..
+      dockerfile: p7_app_demo/docker/Dockerfile
+      args:
+        ZEEK_VERSION: ${ZEEK_VERSION:-8.0.9}
+    image: c2-detection:0.1
+    ports: ["8501:8501"]
+    volumes:
+      - ../../p6_models/models:/app/p6_models/models:ro   # modeles gbm (gbm_web.joblib, gbm_dns.joblib), non versionnes
+      - ${P2_DIR:-../../../new/P2_output}:/data/p2:ro      # sorties P2 (sessions, splits), non versionnees
+    command:
+      - python
+      - -m
+      - streamlit
+      - run
+      - p7_app_demo/app/app.py
+      - --server.address=0.0.0.0
+      - --server.port=8501
