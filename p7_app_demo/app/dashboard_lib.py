@@ -113,7 +113,14 @@ def sessions_table(res: dict) -> pd.DataFrame:
     out["alerte"] = v["alert"].astype(int).astype(bool).to_numpy()
     dets = v["detectors"].fillna("").astype(str) if "detectors" in v else pd.Series([""] * len(v))
     out["détecteurs"] = dets.to_numpy()
-    out["sévérité"] = [severity(s) for s in dets]
+    # severite par confiance calculee par le pipeline ; repli sur l'ancienne logique (par detecteur) si absente
+    if "severity" in v:
+        out["sévérité"] = v["severity"].fillna("").astype(str).to_numpy()
+    else:
+        out["sévérité"] = [severity(s) for s in dets]
+    # IOC : session signalee parce que son domaine/destination est deja connu comme C2 (blocage de domaine).
+    # Sa raison n'est pas dans ses propres features -> pas de graphe SHAP (impacts nuls), on l'explique en clair.
+    out["ioc_hit"] = v["ioc_hit"].fillna(False).to_numpy(bool) if "ioc_hit" in v else False
     for c in SCORE_COLUMNS:
         if c in v:
             out[c] = v[c].astype(float).round(4).to_numpy()

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Résultats du modèle final — split TEST</title>
+<style>
+  :root { --bg:#f4f6f8; --panel:#fff; --line:#dce2e9; --text:#18212f; --muted:#5b6878;
+          --accent:#2563eb; --c2:#d33a3a; --ok:#2e9e5b; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Inter, system-ui, sans-serif; background: var(--bg); color: var(--text);
+         margin: 0; padding: 2.5rem 1.5rem; line-height: 1.5; }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin: 0 0 .3rem; }
+  h2 { font-size: 1.05rem; margin: 2rem 0 .7rem; color: var(--accent); }
+  p.sub { color: var(--muted); margin: 0 0 1.5rem; font-size: .92rem; }
+  .note { color: var(--muted); font-size: .85rem; font-style: italic; margin: .6rem 0 0; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line);
+          border-radius: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(16,24,40,.05); font-size: .92rem; }
+  th, td { padding: .6rem .85rem; text-align: left; border-bottom: 1px solid var(--line); }
+  th { background: #eef2f6; font-weight: 600; color: var(--muted); text-transform: uppercase;
+       font-size: .72rem; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .big { font-weight: 700; }
+  .ok { color: var(--ok); font-weight: 700; }
+  .low { color: var(--c2); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+  h3 { font-size: .95rem; margin: 0 0 .5rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Résultats du modèle final (gradient boosting) — split TEST</h1>
+  <p class="sub">Mesures par <b>session</b>, sur le <b>split test</b> (jamais vu à l'entraînement).
+     Modèle : ensemble de 5 GBM (web par paire + DNS), blocage de domaine retiré.</p>
+
+  <h2>Synthèse par canal</h2>
+  <table>
+    <thead><tr>
+      <th>Canal</th><th class="num">Sessions C2 (familles ciblées)</th><th class="num">Recall</th>
+      <th class="num">IC 95&nbsp;%</th><th class="num">Bénins</th><th class="num">FP</th><th class="num">FPR</th>
+    </tr></thead>
+    <tbody>
+      <tr><td><b>WEB</b></td><td class="num">2113</td><td class="num ok">100,0&nbsp;% (2113/2113)</td>
+          <td class="num">[99,8–100,0]</td><td class="num">77&nbsp;591</td><td class="num">344</td>
+          <td class="num big">0,443&nbsp;%</td></tr>
+      <tr><td><b>DNS</b></td><td class="num">7</td><td class="num ok">100,0&nbsp;% (7/7)</td>
+          <td class="num">[64,6–100,0]</td><td class="num">30&nbsp;312</td><td class="num">18</td>
+          <td class="num big">0,059&nbsp;%</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Familles ciblées = vrai C2 actif : WEB = trickbot, dridex, cobaltstrike, dns2tcp, dnscat2,
+     iodine ; DNS = exfiltration (dns_exfil_*).</p>
+
+  <h2>Recall par famille (test)</h2>
+  <div class="two">
+    <div>
+      <h3>WEB (HTTP / HTTPS)</h3>
+      <table>
+        <thead><tr><th>Famille</th><th class="num">C2</th><th class="num">Détectées</th><th class="num">Recall</th></tr></thead>
+        <tbody>
+          <tr><td>trickbot</td><td class="num">1469</td><td class="num">1469</td><td class="num ok">100,0&nbsp;%</td></tr>
+          <tr><td>dridex</td><td class="num">600</td><td class="num">600</td><td class="num ok">100,0&nbsp;%</td></tr>
+          <tr><td>iodine</td><td class="num">20</td><td class="num">20</td><td class="num ok">100,0&nbsp;%</td></tr>
+          <tr><td>dns2tcp</td><td class="num">19</td><td class="num">19</td><td class="num ok">100,0&nbsp;%</td></tr>
+          <tr><td>cobaltstrike</td><td class="num">5</td><td class="num">5</td><td class="num ok">100,0&nbsp;%</td></tr>
+          <tr><td>virut</td><td class="num">37</td><td class="num">17</td><td class="num low">45,9&nbsp;%</td></tr>
+          <tr><td>rbot</td><td class="num">12</td><td class="num">3</td><td class="num low">25,0&nbsp;%</td></tr>
+          <tr><td>neris</td><td class="num">184</td><td class="num">43</td><td class="num low">23,4&nbsp;%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h3>DNS</h3>
+      <table>
+        <thead><tr><th>Famille</th><th class="num">C2</th><th class="num">Détectées</th><th class="num">Recall</th></tr></thead>
+        <tbody>
+          <tr><td>dns_exfil_heavy_exe</td><td class="num">6</td><td class="num">6</td><td class="num ok">100,0&nbsp;%</td></tr>
+          <tr><td>dns_exfil_light_video</td><td class="num">1</td><td class="num">1</td><td class="num ok">100,0&nbsp;%</td></tr>
+          <tr><td>neris</td><td class="num">1251</td><td class="num">13</td><td class="num low">1,0&nbsp;%</td></tr>
+          <tr><td>virut</td><td class="num">541</td><td class="num">5</td><td class="num low">0,9&nbsp;%</td></tr>
+          <tr><td>rbot</td><td class="num">12</td><td class="num">0</td><td class="num low">0,0&nbsp;%</td></tr>
+        </tbody>
+      </table>
+      <p class="note">DNS : seule l'exfiltration a un signal détectable. Les requêtes DNS banales des
+         botnets (neris, virut, rbot), labellisées C2 par convention, ressemblent au DNS normal.</p>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Résultats — label strict (vrai C2)</title>
+<style>
+  :root { --bg:#f4f6f8; --panel:#fff; --line:#dce2e9; --text:#18212f; --muted:#5b6878;
+          --accent:#2563eb; --c2:#d33a3a; --ok:#2e9e5b; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Inter, system-ui, sans-serif; background: var(--bg); color: var(--text);
+         margin: 0; padding: 2.5rem 1.5rem; line-height: 1.5; }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin: 0 0 .3rem; }
+  h2 { font-size: 1.05rem; margin: 2rem 0 .7rem; color: var(--accent); }
+  p.sub { color: var(--muted); margin: 0 0 1.2rem; font-size: .92rem; }
+  .note { color: var(--muted); font-size: .85rem; font-style: italic; margin: .6rem 0 0; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line);
+          border-radius: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(16,24,40,.05); font-size: .92rem;
+          margin-bottom: .4rem; }
+  th, td { padding: .6rem .85rem; text-align: left; border-bottom: 1px solid var(--line); }
+  th { background: #eef2f6; font-weight: 600; color: var(--muted); text-transform: uppercase;
+       font-size: .72rem; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .big { font-weight: 700; }
+  .ok { color: var(--ok); font-weight: 700; }
+  .tag { display:inline-block; font-size:.7rem; font-weight:700; padding:.12rem .5rem; border-radius:999px;
+         background:rgba(37,99,235,.1); color:var(--accent); margin-left:.4rem; vertical-align:middle; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Résultats du modèle final — label strict (vrai C2)</h1>
+  <p class="sub">Mesure par <b>session</b>. <b>C2 strict</b> = vrai C2 actif : trickbot, dridex, cobaltstrike,
+     tunnels (dns2tcp, dnscat2, iodine) et exfiltration DNS (dns_exfil_*). Les botnets CTU-13 banals
+     (neris, virut, rbot…) sont <b>exclus</b> : labellisés C2 par convention, sans signal distinctif —
+     une alerte sur eux n'est pas un vrai faux positif. Modèle : ensemble de 5 GBM, blocage de domaine retiré.</p>
+
+  <h2>Split TEST <span class="tag">jamais vu à l'entraînement</span></h2>
+  <table>
+    <thead><tr><th>Canal</th><th class="num">C2 strict</th><th class="num">Recall</th>
+      <th class="num">IC 95&nbsp;%</th><th class="num">Bénins</th><th class="num">FP</th><th class="num">FPR</th></tr></thead>
+    <tbody>
+      <tr><td><b>WEB</b></td><td class="num">2113</td><td class="num ok">100,0&nbsp;% (2113/2113)</td>
+          <td class="num">[99,8–100,0]</td><td class="num">77&nbsp;591</td><td class="num">344</td><td class="num big">0,443&nbsp;%</td></tr>
+      <tr><td><b>DNS</b></td><td class="num">7</td><td class="num ok">100,0&nbsp;% (7/7)</td>
+          <td class="num">[64,6–100,0]</td><td class="num">30&nbsp;312</td><td class="num">18</td><td class="num big">0,059&nbsp;%</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Tous les splits <span class="tag">dénominateur complet, plus robuste</span></h2>
+  <table>
+    <thead><tr><th>Canal</th><th class="num">C2 strict</th><th class="num">Recall</th>
+      <th class="num">IC 95&nbsp;%</th><th class="num">Bénins</th><th class="num">FP</th><th class="num">FPR</th></tr></thead>
+    <tbody>
+      <tr><td><b>WEB</b></td><td class="num">4017</td><td class="num ok">99,9&nbsp;% (4011/4017)</td>
+          <td class="num">[99,7–99,9]</td><td class="num">88&nbsp;695</td><td class="num">362</td><td class="num big">0,408&nbsp;%</td></tr>
+      <tr><td><b>DNS</b></td><td class="num">42</td><td class="num ok">100,0&nbsp;% (42/42)</td>
+          <td class="num">[91,6–100,0]</td><td class="num">87&nbsp;319</td><td class="num">143</td><td class="num big">0,164&nbsp;%</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Le FPR « tous splits » inclut train/val ; le FPR de référence reste celui du split test.</p>
+
+  <h2>Volume de C2 strict par famille (tous splits)</h2>
+  <table>
+    <thead><tr><th>Famille</th><th>Canal</th><th class="num">Sessions</th><th class="num">Détectées</th><th class="num">Recall</th></tr></thead>
+    <tbody>
+      <tr><td>trickbot</td><td>WEB</td><td class="num">2626</td><td class="num">2622</td><td class="num ok">99,8&nbsp;%</td></tr>
+      <tr><td>dridex</td><td>WEB</td><td class="num">1086</td><td class="num">1086</td><td class="num ok">100,0&nbsp;%</td></tr>
+      <tr><td>dns2tcp</td><td>WEB</td><td class="num">100</td><td class="num">100</td><td class="num ok">100,0&nbsp;%</td></tr>
+      <tr><td>dnscat2</td><td>WEB</td><td class="num">100</td><td class="num">99</td><td class="num ok">99,0&nbsp;%</td></tr>
+      <tr><td>iodine</td><td>WEB</td><td class="num">100</td><td class="num">99</td><td class="num ok">99,0&nbsp;%</td></tr>
+      <tr><td>cobaltstrike</td><td>WEB</td><td class="num">5</td><td class="num">5</td><td class="num ok">100,0&nbsp;%</td></tr>
+      <tr><td>exfiltration DNS (dns_exfil_*)</td><td>DNS</td><td class="num">42</td><td class="num">42</td><td class="num ok">100,0&nbsp;%</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Total C2 strict : <b>4059 sessions</b>, détectées à <b>~100 %</b> sur les deux canaux.</p>
+</div>
+</body>
+</html>

@@ -230,6 +230,8 @@ class C2Pipeline:
         # detecteur gradient boosting de Salma (web par paire + DNS) : plus precis que l'Isolation Forest
         out["gbm_score"] = np.nan
         out["gbm_alert"] = False
+        out["gbm_conf"] = np.nan    # score / seuil (>1 = au-dessus de la frontiere de decision)
+        out["ioc_hit"] = False      # destination/domaine deja connu comme C2 (liste d'IOC / blocage de domaine)
         if self.gbm:
             self._score_gbm(df, out)
         if self.sequence_models:
@@ -250,16 +252,13 @@ class C2Pipeline:
                 s = self._gbm_ensemble_score(gd, to_matrix(df[m], gd["columns"]))
                 base = s > gd["threshold"]
                 out.loc[m, "gbm_score"] = s
-                # blocage de domaine (exp9) : une session est aussi alertee si son domaine parent a
-                # deja declenche une alerte plus tot (meme logique que le renseignement de menace)
-                if gd.get("domain_block") and "parent_domain" in df.columns:
-                    sub = df.loc[m, ["parent_domain", "ts_start"]].copy()
-                    sub["base"] = base
-                    first = sub[sub["base"] & sub["parent_domain"].notna()].groupby("parent_domain")["ts_start"].min()
-                    prop = np.nan_to_num(sub["parent_domain"].map(first).to_numpy(float), nan=np.inf)
-                    out.loc[m, "gbm_alert"] = base | (sub["ts_start"].to_numpy(float) >= prop)
-                else:
-                    out.loc[m, "gbm_alert"] = base
+                out.loc[m, "gbm_conf"] = s / gd["threshold"] if gd["threshold"] else np.nan
+                # Blocage de domaine (exp9) DESACTIVE : il propageait l'alerte a toutes les sessions
+                # partageant un domaine deja flagge. Mesure sur le split test : il ajoutait 81 faux positifs
+                # (dont des sessions benignes) pour ne gagner que 9 detections de trafic DNS banal (neris/virut/
+                # rbot, labellise C2 par convention). Mauvais compromis -> on ne garde que le score propre.
+                # L'exfiltration DNS reste detectee a 100 % (par son propre score, pas par la propagation).
+                out.loc[m, "gbm_alert"] = base
         gw = self.gbm.get("web")
         if gw is not None:
             web = df[df["group"] == "web"]
@@ -285,11 +284,18 @@ class C2Pipeline:
             X = np.nan_to_num(P[gw["columns"]].to_numpy("float32"), nan=-1.0, posinf=0.0, neginf=0.0)
             s = self._gbm_ensemble_score(gw, X)
             known = set(gw.get("known_c2", []))   # liste d'IOC : serveurs deja vus comme C2 au train
-            by_pair = {(r.src_ip_hash, r.dst_ip_hash): (sc, bool(sc > gw["threshold"] or r.dst_ip_hash in known))
+            thr = gw["threshold"]
+            # par paire : (score, alerte, confiance = score/seuil, IOC = destination deja connue comme C2)
+            by_pair = {(r.src_ip_hash, r.dst_ip_hash):
+                       (sc, bool(sc > thr or r.dst_ip_hash in known),
+                        sc / thr if thr else np.nan, bool(r.dst_ip_hash in known))
                        for r, sc in zip(P.itertuples(), s)}
             keys = list(zip(web["src_ip_hash"], web["dst_ip_hash"]))
-            out.loc[web.index, "gbm_score"] = [by_pair.get(k, (np.nan, False))[0] for k in keys]
-            out.loc[web.index, "gbm_alert"] = [by_pair.get(k, (np.nan, False))[1] for k in keys]
+            miss = (np.nan, False, np.nan, False)
+            out.loc[web.index, "gbm_score"] = [by_pair.get(k, miss)[0] for k in keys]
+            out.loc[web.index, "gbm_alert"] = [by_pair.get(k, miss)[1] for k in keys]
+            out.loc[web.index, "gbm_conf"] = [by_pair.get(k, miss)[2] for k in keys]
+            out.loc[web.index, "ioc_hit"] = [by_pair.get(k, miss)[3] for k in keys]
 
     def verdict(self, scores: pd.DataFrame) -> pd.DataFrame:
         """Scores -> verdict final. Provisoire : alerte si AU MOINS un détecteur alerte.
@@ -305,7 +311,28 @@ class C2Pipeline:
             alert_cols = [c for c in v.columns if c.endswith("_alert")]
         v["alert"] = v[alert_cols].any(axis=1).astype("int8")
         v["detectors"] = v[alert_cols].apply(lambda r: ",".join(c[:-6] for c in alert_cols if r[c]), axis=1)
+        v["severity"] = self._confidence_severity(v)
         return v
+
+    # seuil de confiance : score >= 1.25 x seuil de decision = marge nette au-dessus de la frontiere
+    STRONG_CONF = 1.25
+
+    @classmethod
+    def _confidence_severity(cls, v: pd.DataFrame) -> np.ndarray:
+        """Severite par CONFIANCE que c'est vraiment du C2 (on n'a pas la criticite des machines) :
+        high   = destination/domaine deja connu comme C2 (IOC) OU modele + regles d'accord ;
+        medium = modele (gbm) seul avec une marge nette au-dessus du seuil (score >= 1.25 x seuil) ;
+        low    = modele juste au-dessus du seuil, ou regles seules."""
+        n = len(v)
+        alert = (v["alert"] == 1).to_numpy() if "alert" in v else np.zeros(n, bool)
+        ioc = v["ioc_hit"].fillna(False).to_numpy(bool) if "ioc_hit" in v else np.zeros(n, bool)
+        gbm = v["gbm_alert"].fillna(False).to_numpy(bool) if "gbm_alert" in v else np.zeros(n, bool)
+        rules = v["rules_alert"].fillna(False).to_numpy(bool) if "rules_alert" in v else np.zeros(n, bool)
+        conf = v["gbm_conf"].to_numpy(float) if "gbm_conf" in v else np.full(n, np.nan)
+        high = alert & (ioc | (gbm & rules))
+        medium = alert & ~high & gbm & (conf >= cls.STRONG_CONF)   # NaN >= x -> False
+        low = alert & ~high & ~medium
+        return np.where(high, "high", np.where(medium, "medium", np.where(low, "low", "")))
 
     def _shap_scorers(self, group: str):
         """Yield triggering scores in order of priority for the three JSON slots."""

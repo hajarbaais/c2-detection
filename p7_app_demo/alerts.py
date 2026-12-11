@@ -60,6 +60,8 @@ def build_alert(r) -> dict:
     if "final_score" in scores:          # fusion P6.6 (Oumaima), quand elle existera
         scores["final"] = scores.pop("final_score")
     detectors = [d for d in str(r.detectors).split(",") if d]
+    # severite par confiance calculee par le pipeline (verdict) ; repli sur l'ancienne logique si absente
+    sev = str(r.severity) if hasattr(r, "severity") and not pd.isna(r.severity) else severity(detectors)
 
     return {
         "schema_version": SCHEMA_VERSION,
@@ -70,7 +72,7 @@ def build_alert(r) -> dict:
         "src_ip_hash": r.src_ip_hash,
         "destination": _none_if_na(destination),
         "session_type": r.session_type,
-        "severity": severity(detectors),
+        "severity": sev,
         "detectors": detectors,
         "scores": scores,
         "top_features": [],          # SHAP (Farah, P7.2) plus tard

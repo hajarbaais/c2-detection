@@ -54,7 +54,29 @@ st.markdown("""
   }
   html, body, .stApp, .stMarkdown, button, input, textarea {font-family: 'Inter', system-ui, sans-serif;}
   .stApp {background: var(--bg); color: var(--text);}
-  .block-container {animation: c2-fade .4s ease both; padding-top: 1.4rem; padding-bottom: 2.5rem; max-width: 1440px;}
+  /* les conteneurs internes de Streamlit sont rendus TRANSPARENTS pour laisser voir le fond anime
+     (sinon un calque opaque masque l'animation selon la version de Streamlit) */
+  [data-testid="stAppViewContainer"], [data-testid="stMain"], section.main,
+  [data-testid="stMainBlockContainer"] {background: transparent !important;}
+  /* fond anime : halos bleus qui derivent derriere tout le contenu (gradients deja doux, SANS blur
+     anime qui serait tres couteux) ; on anime seulement transform -> compose par le GPU, fluide */
+  .stApp::before {content: ""; position: fixed; inset: -25%; z-index: 0; pointer-events: none;
+    will-change: transform;
+    background:
+      radial-gradient(44% 44% at 16% 18%, rgba(37,99,235,.28), transparent 60%),
+      radial-gradient(46% 46% at 84% 26%, rgba(99,102,241,.24), transparent 60%),
+      radial-gradient(42% 42% at 60% 94%, rgba(37,99,235,.20), transparent 60%);
+    animation: c2-drift 18s ease-in-out infinite alternate;}
+  /* 2e couche : grille de points bleus STATIQUE (texture "cyber") ; pas d'animation -> cout nul */
+  .stApp::after {content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .55;
+    background-image: radial-gradient(rgba(37,99,235,.13) 1px, transparent 1.5px); background-size: 30px 30px;}
+  /* 3e couche VISIBLE : faisceau bleu qui balaie l'ecran ; anime via transform (GPU), sans blur */
+  .c2-scan {position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;}
+  .c2-scan::before {content: ""; position: absolute; top: -60%; left: 0; width: 22%; height: 220%;
+    background: linear-gradient(90deg, transparent, rgba(37,99,235,.26), rgba(99,102,241,.20), transparent);
+    will-change: transform; animation: c2-scan-move 8s ease-in-out infinite;}
+  .block-container {position: relative; z-index: 1;
+    animation: c2-fade .4s ease both; padding-top: 1.4rem; padding-bottom: 2.5rem; max-width: 1440px;}
   @keyframes c2-fade {from {opacity: 0; transform: translateY(5px);} to {opacity: 1; transform: none;}}
   #MainMenu, footer {visibility: hidden;}
   header[data-testid="stHeader"] {background: transparent;}
@@ -86,8 +108,18 @@ st.markdown("""
   .c2-chip.warn {background: rgba(201,138,43,.10); border-color: rgba(201,138,43,.4); color: var(--warn);}
 
   /* ---------- cartes de chiffres clés */
-  .c2-card {position: relative; padding: .95rem 1.1rem; height: 100%; --k: var(--accent); border-radius: 12px;
-    border: 1px solid var(--line); border-top: 3px solid var(--k); background: var(--panel); box-shadow: var(--shadow);}
+  /* les 4 cartes du haut : meme hauteur (flex vertical + hauteur minimale commune) */
+  div[data-testid="stHorizontalBlock"] {align-items: stretch;}
+  .c2-card {position: relative; overflow: hidden; padding: .95rem 1.1rem; height: 100%; min-height: 136px;
+    display: flex; flex-direction: column; --k: var(--accent); border-radius: 12px;
+    border: 1px solid var(--line); border-top: 3px solid var(--k); background: var(--panel); box-shadow: var(--shadow);
+    transition: transform .2s ease, box-shadow .2s ease; animation: c2-rise .5s ease both;}
+  /* relief au survol : la carte se souleve legerement */
+  .c2-card:hover {transform: translateY(-3px); box-shadow: 0 8px 22px rgba(16,24,40,.12);}
+  /* reflet lumineux qui balaie la carte UNE fois a l'apparition (effet premium, discret) */
+  .c2-card::after {content: ""; position: absolute; top: 0; left: -75%; width: 50%; height: 100%;
+    background: linear-gradient(115deg, transparent, rgba(255,255,255,.5), transparent);
+    transform: skewX(-18deg); animation: c2-sheen 1.3s ease .25s both; pointer-events: none;}
   .c2-card.alert, .c2-card.bad {--k: var(--c2);}
   .c2-card.good {--k: var(--ok);}
   .c2-card.info {--k: var(--accent);}
@@ -99,7 +131,7 @@ st.markdown("""
   .c2-card.alert .value {color: var(--c2);}
   .c2-card.good .value {color: var(--ok);}
   .c2-card .sub {font-size: .76rem; color: var(--muted); margin-top: .3rem;}
-  .c2-bar {height: 5px; border-radius: 99px; background: var(--panel-2); margin-top: .6rem; overflow: hidden;}
+  .c2-bar {height: 5px; border-radius: 99px; background: var(--panel-2); margin-top: auto; overflow: hidden;}
   .c2-bar span {display: block; height: 100%; border-radius: 99px; background: var(--k);}
 
   /* ---------- onglets */
@@ -117,7 +149,7 @@ st.markdown("""
     font-size: 1rem; border-radius: 10px; border: 1px solid var(--line);}
   .c2-verdict .ring {flex: none; width: 11px; height: 11px; border-radius: 50%;}
   .c2-verdict.alert {background: rgba(211,58,58,.07); border-color: rgba(211,58,58,.3); border-left: 3px solid var(--c2);}
-  .c2-verdict.alert .ring {background: var(--c2);}
+  .c2-verdict.alert .ring {background: var(--c2); animation: c2-pulse-red 2s ease-out infinite;}
   .c2-verdict.normal {background: rgba(46,158,91,.07); border-color: rgba(46,158,91,.3); border-left: 3px solid var(--ok);}
   .c2-verdict.normal .ring {background: var(--ok);}
   .c2-facts {display: grid; grid-template-columns: max-content 1fr; font-size: .86rem;
@@ -140,10 +172,29 @@ st.markdown("""
 
   @keyframes c2-ping {0% {box-shadow: 0 0 0 0 rgba(46,158,91,.6);} 70% {box-shadow: 0 0 0 7px rgba(46,158,91,0);}
                       100% {box-shadow: 0 0 0 0 rgba(46,158,91,0);}}
-  @media (prefers-reduced-motion: reduce) {.c2-live {animation: none;}}
+  @keyframes c2-drift {
+    0%   {transform: translate3d(0, 0, 0) scale(1);}
+    100% {transform: translate3d(-3%, -2.5%, 0) scale(1.08);}}
+  /* faisceau de scan : traverse l'ecran de gauche a droite (transform = compose par le GPU, fluide) */
+  @keyframes c2-scan-move {0% {transform: rotate(16deg) translateX(-250%);}
+                           100% {transform: rotate(16deg) translateX(600%);}}
+  /* entree douce des cartes : leger fondu vers le haut */
+  @keyframes c2-rise {from {opacity: 0; transform: translateY(10px);} to {opacity: 1; transform: none;}}
+  /* reflet qui balaie la carte une fois */
+  @keyframes c2-sheen {from {left: -75%;} to {left: 130%;}}
+  /* halo rouge qui pulse autour de l'anneau d'alerte */
+  @keyframes c2-pulse-red {0% {box-shadow: 0 0 0 0 rgba(211,58,58,.55);}
+                           70% {box-shadow: 0 0 0 8px rgba(211,58,58,0);}
+                           100% {box-shadow: 0 0 0 0 rgba(211,58,58,0);}}
+  @media (prefers-reduced-motion: reduce) {
+    .c2-live, .stApp::before, .stApp::after, .c2-scan::before, .c2-card, .c2-card::after,
+    .c2-verdict.alert .ring {animation: none;}}
   @media (max-width: 700px) {.c2-hero h1 {font-size: 1.3rem;}}
 </style>
 """, unsafe_allow_html=True)
+
+# calque du faisceau de scan anime (fond)
+st.markdown('<div class="c2-scan"></div>', unsafe_allow_html=True)
 
 
 def esc(x) -> str:
@@ -290,6 +341,11 @@ timings = res["timings"]
 stats = lib.summary(table)
 total = float(timings.get("total", res.get("wall_s", 0.0)))
 ok = lib.latency_ok(timings)
+# metriques de temps INDEPENDANTES de la taille du dataset (le total depend du nombre de sessions) :
+# temps moyen par session (latence unitaire) et debit (sessions traitees par seconde)
+n_sess = int(stats["sessions"])
+per_session_ms = (total / n_sess * 1000.0) if n_sess else 0.0
+throughput = (n_sess / total) if total > 0 else 0.0
 
 # ---------------------------------------------------------------- chiffres clés
 k1, k2, k3, k4 = st.columns(4)
@@ -300,8 +356,8 @@ k2.markdown(card("Alertes C2", fmt_int(stats["alerts"]), f"{stats['alert_pct']:.
 k3.markdown(card("Sévérité haute", fmt_int(stats["high"]),
                  f"{stats['medium']} moyenne · {stats['low']} faible", "alert"),
             unsafe_allow_html=True)
-k4.markdown(card("Temps de détection", f"{total:.2f} s",
-                 "temps total de l'analyse", "info"),
+k4.markdown(card("Temps par session", f"{per_session_ms:.2f} ms",
+                 f"débit {throughput:,.0f} sessions/s".replace(",", " "), "info"),
             unsafe_allow_html=True)
 st.write("")
 
@@ -435,6 +491,16 @@ with tab_inv:
                 live_shap = not shap.empty
         if not selected["alerte"]:
             st.caption("Les explications sont calculées pour les sessions en alerte.")
+        elif bool(selected.get("ioc_hit")):
+            # signalee par blocage de domaine / IOC : la raison n'est PAS dans ses propres features
+            # (impacts SHAP tous nuls), donc pas de graphe -> on explique clairement le mecanisme
+            dest = selected["destination"] or "ce domaine"
+            st.markdown(f"**Pourquoi cette alerte :** signalée par **blocage de domaine** — "
+                        f"le domaine `{esc(dest)}` a déjà déclenché une alerte C2 (renseignement de menace). "
+                        "La session partage ce domaine mais ne présente **aucune anomalie dans ses propres "
+                        "caractéristiques**.")
+            st.caption("Pas de graphe SHAP ici : la décision vient de la réputation du domaine, pas des "
+                       "features de la session — il n'y a donc rien à expliquer au niveau de la session.")
         elif shap.empty:
             dets = str(selected["détecteurs"] or "")
             why = []
@@ -451,8 +517,8 @@ with tab_inv:
                            "ou régularité DNS au-dessus du seuil)")
             msg = " ; ".join(why) if why else "signalé par un détecteur, sans explication détaillée disponible"
             st.markdown(f"**Pourquoi cette alerte :** {msg}.")
-            st.caption("Le graphe SHAP détaillé s'affiche pour les alertes DNS (modèle) et les alertes web "
-                       "du périmètre de test ; pour les autres, voici la raison ci-dessus.")
+            st.caption("Le graphe SHAP détaillé s'affiche pour les alertes dont la décision vient des "
+                       "features de la session ; pour les autres, voici la raison ci-dessus.")
         else:
             if pair_shap or (live_shap and selected["type"] != "dns"):
                 st.caption("Explication au niveau de la **paire** machine↔serveur (le modèle web décide par paire).")
@@ -542,8 +608,9 @@ with tab_overview:
 # ================================================================ onglet 3 : performance
 with tab_perf:
     p1, p2, p3 = st.columns(3)
-    p1.markdown(card("Temps de détection", f"{total:.2f} s",
-                     "temps total de l'analyse", "info"), unsafe_allow_html=True)
+    p1.markdown(card("Temps par session", f"{per_session_ms:.2f} ms",
+                     f"débit {throughput:,.0f} sessions/s · {total:.2f} s au total".replace(",", " "),
+                     "info"), unsafe_allow_html=True)
     p2.markdown(card("Chargement des modèles", f"{timings.get('load_models', 0):.2f} s",
                      "une seule fois au démarrage du serveur", "info"), unsafe_allow_html=True)
     shap_times = list(res.get("shap_times", {}).values())
