@@ -110,6 +110,23 @@ def sessions_table(res: dict) -> pd.DataFrame:
     dns_dest = d["parent_domain"] if "parent_domain" in d else pd.Series([None] * len(d))
     web_dest = d["server_name"] if "server_name" in d else pd.Series([None] * len(d))
     out["destination"] = np.where(stype.to_numpy() == "dns", dns_dest.to_numpy(), web_dest.to_numpy())
+    # Repli web : beaucoup de C2 se connectent par IP, sans nom de domaine (pas de SNI dans le TLS).
+    # Quand le server_name manque, on affiche l'IP destination (hachee) + le port, pour qu'une
+    # destination soit toujours visible pour l'analyste. (vectorise : pas de boucle)
+    dest = out["destination"].astype("object")
+    missing = pd.isna(dest) | (dest.astype(str).str.strip() == "")
+    if missing.any() and "dst_ip_hash" in d:
+        ip = d["dst_ip_hash"]
+        has_ip = ip.notna().to_numpy()
+        ip_str = ip.astype(str).str.slice(0, 12)
+        if "dst_port" in d:
+            p = pd.to_numeric(d["dst_port"], errors="coerce")
+            port_str = np.where(p.notna().to_numpy(), ":" + p.fillna(0).astype(int).astype(str), "")
+        else:
+            port_str = np.array([""] * len(d))
+        fallback = np.where(has_ip, "ip:" + ip_str.to_numpy() + port_str, None)
+        use = missing.to_numpy() & has_ip
+        out["destination"] = np.where(use, fallback, out["destination"].to_numpy())
     out["alerte"] = v["alert"].astype(int).astype(bool).to_numpy()
     dets = v["detectors"].fillna("").astype(str) if "detectors" in v else pd.Series([""] * len(v))
     out["détecteurs"] = dets.to_numpy()

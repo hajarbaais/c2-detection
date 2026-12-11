@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rapport PFE — Détection de trafic C2 (DNS/HTTPS)</title>
+<style>
+  * { box-sizing: border-box; }
+  html { font-size: 11pt; }
+  body { font-family: 'Cambria', 'Georgia', 'Times New Roman', serif; color: #000; background: #fff;
+         margin: 0; line-height: 1.55; }
+  .page { max-width: 780px; margin: 0 auto; padding: 1.5cm 1.2cm; }
+  h1,h2,h3,h4 { font-family: 'Calibri', 'Segoe UI', Arial, sans-serif; color: #000; line-height: 1.25; }
+  h1 { font-size: 1.7rem; }
+  h2 { font-size: 1.35rem; margin: 1.8rem 0 .6rem; padding-bottom: .25rem; border-bottom: 2px solid #000; }
+  h3 { font-size: 1.1rem; margin: 1.2rem 0 .4rem; }
+  h4 { font-size: .98rem; margin: .9rem 0 .3rem; font-style: italic; }
+  p { margin: .5rem 0; text-align: justify; }
+  ul, ol { margin: .4rem 0 .4rem 1.2rem; }
+  li { margin: .22rem 0; }
+  code { font-family: 'Consolas', monospace; font-size: .85em; background: #f0f0f0; padding: .05rem .3rem; border: 1px solid #ccc; border-radius: 2px; }
+  .formula { font-family: 'Consolas', monospace; font-size: .88rem; background: #f6f6f6; border: 1px solid #000;
+             padding: .5rem .8rem; margin: .6rem 0; white-space: pre-wrap; }
+  table { width: 100%; border-collapse: collapse; margin: .8rem 0; font-family: 'Calibri', 'Segoe UI', Arial, sans-serif; font-size: .83rem; }
+  th, td { border: 1px solid #000; padding: .4rem .55rem; text-align: left; }
+  th { background: #e8e8e8; font-weight: 700; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  figure { margin: 1rem 0; text-align: center; }
+  figure img { max-width: 100%; border: 1px solid #000; }
+  figcaption { font-family: 'Calibri', 'Segoe UI', Arial, sans-serif; font-size: .8rem; font-style: italic; margin-top: .3rem; }
+  .box { border: 1px solid #000; border-left: 5px solid #000; padding: .55rem .85rem; margin: .8rem 0;
+         font-family: 'Calibri', 'Segoe UI', Arial, sans-serif; font-size: .88rem; background: #f6f6f6; }
+  .cover { text-align: center; padding-top: 2.5cm; }
+  .cover .univ { font-family: 'Calibri', 'Segoe UI', Arial, sans-serif; font-size: 1rem; }
+  .cover .title { font-family: 'Calibri', 'Segoe UI', Arial, sans-serif; font-size: 1.9rem; font-weight: 700; margin: 2cm 0 .5cm; }
+  .cover .sub { font-size: 1.05rem; margin-bottom: 2.5cm; font-style: italic; }
+  .cover .meta { font-family: 'Calibri', 'Segoe UI', Arial, sans-serif; font-size: .92rem; line-height: 2; }
+  .toc a { text-decoration: none; color: #000; }
+  .toc li { font-family: 'Calibri', 'Segoe UI', Arial, sans-serif; font-size: .92rem; }
+  hr { border: none; border-top: 1px solid #000; margin: 1.2rem 0; }
+  @media print {
+    .page { max-width: none; padding: 0; }
+    @page { size: A4; margin: 2cm 1.8cm; }
+    .pb { page-break-before: always; }
+    h2, h3 { page-break-after: avoid; }
+    table, figure, .box, .formula { page-break-inside: avoid; }
+  }
+  .pb { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<!-- ============ PAGE DE GARDE ============ -->
+<div class="page cover">
+  <div class="univ">Université Ibn Zohr — École Nationale des Sciences Appliquées d'Agadir<br>
+    Filière Cybersécurité — Projet de Fin d'Études</div>
+  <div class="title">Détection de trafic Command &amp; Control (C2)<br>sur métadonnées DNS et HTTPS</div>
+  <div class="sub">Apprentissage automatique pour la détection de C2 chiffré,<br>
+    sans déchiffrement du trafic (conformité loi 09-08 / RGPD)</div>
+  <div class="meta">
+    <b>Réalisé par :</b> [Noms des membres de l'équipe]<br>
+    <b>Encadré par :</b> [Nom de l'encadrant·e]<br>
+    <b>Année universitaire :</b> 2026 – 2027
+  </div>
+</div>
+
+<!-- ============ RESUME ============ -->
+<div class="page pb">
+  <h2>Résumé</h2>
+  <p>Le canal de <em>Command &amp; Control</em> (C2) est l'étape de la chaîne d'attaque par laquelle un logiciel
+  malveillant communique avec son serveur de contrôle. Ce canal est aujourd'hui massivement chiffré (HTTPS,
+  DNS-over-HTTPS) ou dissimulé dans un protocole légitime (tunneling / exfiltration DNS), ce qui rend la détection
+  par signatures inefficace. Déchiffrer le trafic est par ailleurs juridiquement contraint (loi 09-08, RGPD).</p>
+  <p>Ce projet propose un système de détection de C2 fondé <strong>uniquement sur les métadonnées</strong> du trafic
+  (volumes, temporalité, régularité du balisage, entropie des domaines, réputation des destinations), sans aucun
+  déchiffrement. Plusieurs méthodes ont été comparées (règles expertes, Isolation Forest, autoencodeur, LSTM,
+  Transformer, gradient boosting). Le détecteur retenu — un ensemble de modèles de <em>gradient boosting</em> enrichi
+  de contraintes métier et d'une liste d'indicateurs de compromission (IOC) — atteint un rappel de
+  <strong>~100 %</strong> sur le vrai trafic C2 actif (malware réel, tunnels, exfiltration), avec un taux de faux
+  positifs de l'ordre de <strong>0,06 % (DNS)</strong> à <strong>0,44 % (web)</strong> par session, mesuré sur un jeu
+  de test de plus de 112 000 sessions. Chaque alerte est expliquée (valeurs de Shapley / SHAP), rattachée à une
+  technique MITRE ATT&amp;CK, et présentée dans un tableau de bord de type SOC.</p>
+  <p><b>Mots-clés :</b> Command &amp; Control, détection d'intrusion, apprentissage automatique, gradient boosting,
+  Isolation Forest, autoencodeur, métadonnées réseau, beaconing, exfiltration DNS, SHAP, MITRE ATT&amp;CK, loi 09-08.</p>
+</div>
+
+<!-- ============ SOMMAIRE ============ -->
+<div class="page pb">
+  <h2>Sommaire</h2>
+  <ol class="toc">
+    <li><a href="#c1">Introduction générale</a></li>
+    <li><a href="#c2">Contexte et état de l'art</a></li>
+    <li><a href="#c3">Données et méthodologie</a></li>
+    <li><a href="#c4">Ingénierie des caractéristiques</a></li>
+    <li><a href="#c5">Méthodes de détection — fonctionnement détaillé</a></li>
+    <li><a href="#c6">Résultats et comparaison des performances</a></li>
+    <li><a href="#c7">Explicabilité (SHAP) et scores</a></li>
+    <li><a href="#c8">Réalisation : tableau de bord et déploiement</a></li>
+    <li><a href="#c9">Gestion de projet</a></li>
+    <li><a href="#c10">Conclusion et perspectives</a></li>
+  </ol>
+</div>
+
+<!-- ============ CHAP 1 ============ -->
+<div class="page pb" id="c1">
+  <h2>1. Introduction générale</h2>
+  <h3>1.1 Contexte</h3>
+  <p>Une attaque informatique moderne suit une suite d'étapes (la <em>kill chain</em>) : intrusion initiale,
+  installation d'une charge, puis établissement d'un canal de <strong>Command &amp; Control (C2)</strong> par lequel
+  l'attaquant pilote la machine compromise, exfiltre des données ou déploie d'autres charges. Détecter ce canal est
+  déterminant : c'est souvent le seul signal durable d'une compromission en cours.</p>
+  <p>Le trafic C2 est désormais massivement <strong>chiffré</strong> (HTTPS, DNS-over-HTTPS) ou <strong>dissimulé</strong>
+  dans des protocoles légitimes (tunneling et exfiltration par DNS). Les approches par signatures, qui inspectent le
+  contenu, deviennent inopérantes. Déchiffrer le trafic poserait en outre un problème juridique majeur au regard de la
+  <strong>loi marocaine 09-08</strong> et du <strong>RGPD</strong>.</p>
+
+  <h3>1.2 Problématique</h3>
+  <p>Comment détecter un canal C2 chiffré <strong>sans déchiffrer</strong> le trafic, en se limitant aux métadonnées
+  observables (tailles, horodatages, régularité, noms de domaine, réputation), tout en maintenant un taux de fausses
+  alertes compatible avec le travail d'un analyste SOC ?</p>
+
+  <h3>1.3 Objectifs</h3>
+  <ul>
+    <li>Détecter le C2 (DNS et HTTPS) à partir des seules métadonnées, sans déchiffrement.</li>
+    <li>Viser un <strong>rappel élevé</strong> sur le vrai C2 avec un <strong>taux de faux positifs très bas</strong>
+      (objectif de référence : rappel ≥ 98 % à FPR &lt; 0,1 %).</li>
+    <li>Rendre chaque alerte <strong>explicable</strong> (SHAP) et exploitable (MITRE ATT&amp;CK, JSON SIEM).</li>
+    <li>Fournir un <strong>tableau de bord</strong> de type SOC et une image reproductible (Docker).</li>
+  </ul>
+</div>
+
+<!-- ============ CHAP 2 ============ -->
+<div class="page pb" id="c2">
+  <h2>2. Contexte et état de l'art</h2>
+  <h3>2.1 Les formes du C2</h3>
+  <ul>
+    <li><strong>Beaconing HTTPS :</strong> la machine infectée « rappelle » périodiquement son serveur (trickbot,
+      dridex, Cobalt Strike). La régularité temporelle (le <em>beacon</em>) est le signal caractéristique.</li>
+    <li><strong>Tunneling DNS-over-HTTPS (DoH) :</strong> des outils (dns2tcp, dnscat2, iodine) encapsulent un canal
+      dans du DoH, apparaissant comme du trafic HTTPS.</li>
+    <li><strong>Exfiltration / tunneling DNS :</strong> les données sont encodées dans les sous-domaines de requêtes
+      DNS (noms longs, haute entropie, volume anormal de requêtes vers un même domaine).</li>
+  </ul>
+
+  <h3>2.2 MITRE ATT&amp;CK</h3>
+  <p>Chaque alerte est rattachée à la tactique <em>Command and Control</em> du référentiel MITRE ATT&amp;CK,
+  notamment les techniques <code>T1071.001</code> (protocoles web) et <code>T1071.004</code> (DNS). Cela rend l'alerte
+  directement exploitable par un analyste et intégrable à un SIEM.</p>
+
+  <h3>2.3 Signatures vs comportement</h3>
+  <p>Les approches par <strong>signatures</strong> inspectent le contenu : efficaces contre les menaces connues en
+  clair, inopérantes sur du trafic chiffré. Les approches <strong>comportementales</strong> (statistiques,
+  apprentissage automatique) analysent le <em>comportement</em> du trafic — ce que nous retenons, car il reste
+  observable même chiffré.</p>
+
+  <h3>2.4 Cadre juridique et anonymisation</h3>
+  <p>Nous nous limitons aux métadonnées, et les adresses IP sont <strong>anonymisées par hachage</strong> :</p>
+  <div class="formula">ip_anonymisée = SHA-256( sel_secret + adresse_IP )  [tronqué]</div>
+  <p>Le <strong>sel reste secret</strong> (jamais versionné sur le dépôt public), ce qui empêche de retrouver les IP
+  d'origine : aucune IP en clair n'apparaît dans les données traitées.</p>
+</div>
+
+<!-- ============ CHAP 3 ============ -->
+<div class="page pb" id="c3">
+  <h2>3. Données et méthodologie</h2>
+  <h3>3.1 Jeux de données</h3>
+  <p>Quatre jeux de données publics sont combinés :</p>
+  <table>
+    <thead><tr><th>Jeu</th><th>Contenu</th><th>Rôle dans le projet</th></tr></thead>
+    <tbody>
+      <tr><td>CTU-13 (Stratosphere IPS)</td><td>captures de botnets réels (neris, virut, rbot…)</td><td>C2 historique</td></tr>
+      <tr><td>DNS-EXF</td><td>exfiltration par DNS (différents fichiers / débits)</td><td>exfiltration DNS</td></tr>
+      <tr><td>DoHBrw</td><td>DNS-over-HTTPS, dont tunnels (dns2tcp, dnscat2, iodine)</td><td>tunnels DoH</td></tr>
+      <tr><td>Stratosphere</td><td>trafic normal</td><td>bénin de référence</td></tr>
+    </tbody>
+  </table>
+  <p>Après extraction des métadonnées et sessionisation, le jeu final compte <strong>184 979 sessions</strong>
+  (dont 8 965 étiquetées C2).</p>
+  <table>
+    <thead><tr><th>Split</th><th class="num">Sessions</th><th>Rôle</th></tr></thead>
+    <tbody>
+      <tr><td>train</td><td class="num">59 497</td><td>entraînement des modèles</td></tr>
+      <tr><td>validation</td><td class="num">13 201</td><td>calibration du seuil</td></tr>
+      <tr><td>test</td><td class="num">112 060</td><td>évaluation finale (jamais vu)</td></tr>
+      <tr><td>unseen</td><td class="num">221</td><td>familles / conditions nouvelles</td></tr>
+    </tbody>
+  </table>
+
+  <figure><img src="img_rapport/5_desequilibre.png" alt="déséquilibre des classes">
+    <figcaption>Figure 3.1 — Déséquilibre des classes (le C2 est minoritaire). Source : P3.</figcaption></figure>
+
+  <h3>3.2 Chaîne de traitement (pipeline)</h3>
+  <p>Le pipeline suit les étapes :</p>
+  <div class="formula">extraction → sessionisation → caractéristiques → scoring → verdict → alertes</div>
+  <p>L'extraction (tshark) transforme un PCAP en journaux (conn / dns / ssl) ; la sessionisation regroupe les
+  événements en sessions ; les caractéristiques sont calculées ; les modèles produisent des scores ; un verdict et
+  des alertes JSON (format SIEM) sont générés.</p>
+
+  <h3>3.3 Méthodologie d'évaluation (rigueur)</h3>
+  <div class="box">La rigueur de l'évaluation est un point central :
+  <ul>
+    <li><strong>Calibration honnête</strong> du seuil : fixé à un FPR cible sur la validation + une moitié du test
+      bénin, jamais sur les données servant à mesurer le rappel.</li>
+    <li><strong>Intervalles de confiance de Wilson</strong> sur le rappel et le FPR.</li>
+    <li><strong>Règle des trois</strong> pour les familles à très faible effectif.</li>
+  </ul></div>
+
+  <h3>3.4 Label strict (important)</h3>
+  <p>Dans CTU-13, <strong>tout</strong> le trafic d'une machine infectée est étiqueté C2 <em>par convention</em>, y
+  compris des requêtes DNS banales sans signal. Nous introduisons un <strong>label strict</strong> : le C2 « vrai »
+  (trickbot, dridex, cobaltstrike, tunnels, exfiltration) est évalué ; le trafic de fond des botnets (neris, virut,
+  rbot…) est mis de côté — ni compté en rappel, ni en faux positifs (une alerte sur eux n'est pas un vrai faux positif,
+  c'est bien une machine infectée). Ce choix est discuté au chapitre 6.</p>
+</div>
+
+<!-- ============ CHAP 4 ============ -->
+<div class="page pb" id="c4">
+  <h2>4. Ingénierie des caractéristiques</h2>
+  <p>Toutes les caractéristiques sont calculées sur les <strong>métadonnées</strong>, sans jamais lire le contenu
+  chiffré.</p>
+
+  <h3>4.1 Caractéristiques DNS</h3>
+  <ul>
+    <li><strong>Entropie de Shannon</strong> des noms de domaine : mesure le « désordre » des caractères. Un
+      sous-domaine qui encode des données (base32/64) a une entropie élevée.
+      <div class="formula">H = − Σ  p(c) · log2 p(c)    (c = caractère du nom de domaine)</div></li>
+    <li><strong>Longueur</strong> maximale du nom de domaine (un tunnel génère des noms très longs).</li>
+    <li><strong>Volume</strong> de requêtes vers un même domaine parent (l'exfiltration en génère des milliers).</li>
+  </ul>
+  <figure><img src="img_rapport/7_entropie_dns.png" alt="entropie DNS">
+    <figcaption>Figure 4.1 — Distribution de l'entropie DNS : le C2 (exfiltration) se distingue du trafic normal.</figcaption></figure>
+
+  <h3>4.2 Caractéristiques web par paire (machine ↔ serveur)</h3>
+  <p>Le web est analysé au niveau d'une <strong>paire</strong> (machine source, serveur destination) regroupant au
+  moins 3 connexions. Les caractéristiques décrivent le <em>beaconing</em> :</p>
+  <table>
+    <thead><tr><th>Caractéristique</th><th>Signification</th></tr></thead>
+    <tbody>
+      <tr><td><code>n_conn</code></td><td>nombre de connexions de la paire</td></tr>
+      <tr><td><code>iat_cv</code>, <code>iat_median</code></td><td>régularité des intervalles entre connexions (coefficient de variation)</td></tr>
+      <tr><td><code>beacon_score</code></td><td>score de balisage (périodicité d'horloge)</td></tr>
+      <tr><td><code>size_cv</code>, <code>size_mean</code></td><td>variabilité et taille moyenne des échanges</td></tr>
+      <tr><td><code>dur_cv</code>, <code>span_h</code></td><td>variabilité des durées, étendue temporelle (persistance)</td></tr>
+      <tr><td><code>dst_rep</code></td><td>réputation de la destination (rareté dans le bénin d'entraînement)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>4.3 Contraintes de monotonie</h3>
+  <p>Des contraintes métier sont imposées au modèle, par exemple : plus le balisage est régulier
+  (<code>iat_cv</code> faible), ou plus la réputation de la destination est faible (<code>dst_rep</code> faible), plus
+  le score de suspicion doit augmenter. Cela rend le modèle cohérent et robuste aux variations.</p>
+
+  <h3>4.4 Liste d'IOC</h3>
+  <p>Les serveurs vus comme C2 à l'entraînement, et jamais dans le bénin, constituent une liste d'indicateurs de
+  compromission (<code>known_c2</code>) : toute connexion vers eux est signalée (logique de renseignement sur les
+  menaces).</p>
+</div>
+
+<!-- ============ CHAP 5 ============ -->
+<div class="page pb" id="c5">
+  <h2>5. Méthodes de détection — fonctionnement détaillé</h2>
+  <p>Six approches ont été développées et comparées. Les quatre premières sont <strong>non supervisées</strong>
+  (apprennent le « normal » et flaggent l'écart) ; les deux dernières sont <strong>supervisées</strong> (apprennent
+  sur des exemples étiquetés C2 / bénin).</p>
+
+  <h3>5.1 Règles expertes (DNS)</h3>
+  <p>Quatre règles DNS simples et interprétables, chacune sur une mesure de la session :</p>
+  <table>
+    <thead><tr><th>Règle</th><th>Mesure</th><th>Condition</th><th>Idée</th></tr></thead>
+    <tbody>
+      <tr><td>R1 entropie</td><td><code>dns_entropy_max</code></td><td>&gt; 3,5 bits</td><td>sous-domaine encodé</td></tr>
+      <tr><td>R2 longueur</td><td><code>dns_qname_len_max</code></td><td>&gt; 40 caractères</td><td>nom anormalement long (tunnel)</td></tr>
+      <tr><td>R3 périodicité</td><td><code>dns_periodicity_score</code></td><td>&gt; 0,5</td><td>rythme d'horloge (beaconing)</td></tr>
+      <tr><td>R4 régularité</td><td><code>dns_iat_cv</code></td><td>CV &lt; 0,2 (si ≥ 10 événements)</td><td>intervalles très réguliers</td></tr>
+    </tbody>
+  </table>
+  <p>Chaque règle produit un <strong>score signé</strong>, puis une décision :</p>
+  <div class="formula">score_règle = signe × valeur_mesure      alerte_règle = (score_règle &gt; seuil)
+R_any = R1 OU R2 OU R3 OU R4   (alerte si au moins une règle est franchie)</div>
+  <p>Les seuils sont <strong>calibrés</strong> sur le bénin d'entraînement pour atteindre un FPR cible, réparti en
+  1/4 par règle (correction de Bonferroni car 4 règles en OU). Avantage : totalement explicable. Limite : rappel
+  faible (ne couvre que des cas DNS évidents).</p>
+
+  <h3>5.2 Isolation Forest (IF)</h3>
+  <p>Détecteur d'anomalie non supervisé. On construit des centaines d'arbres qui découpent les données au hasard.
+  Une session <strong>normale</strong> (au milieu de la masse) nécessite <strong>beaucoup</strong> de découpes pour
+  être isolée ; une session <strong>anormale</strong> est isolée en <strong>peu</strong> de découpes.</p>
+  <p>Le score affiché dans le tableau de bord est :</p>
+  <div class="formula">score_IF = − score_samples(session)     →  plus haut = plus suspect</div>
+  <p>(<code>score_samples</code> de scikit-learn renvoie un nombre négatif où plus bas = plus anormal ; on inverse le
+  signe.) Entraîné sur le bénin. Limite : sur-alerte le trafic automatique bénin (publicité, CDN) → écarté du verdict
+  final.</p>
+
+  <h3>5.3 Autoencodeur (AE)</h3>
+  <p>Réseau de neurones qui <strong>compresse puis reconstruit</strong> l'entrée. Architecture symétrique :</p>
+  <div class="formula">d → 64 → 32 → 8 → 32 → 64 → d     (perte MSE, entraîné uniquement sur le bénin)</div>
+  <p>Le score est l'<strong>erreur de reconstruction</strong> : une session normale (comme à l'entraînement) est bien
+  reconstruite (erreur faible) ; une session anormale est mal reconstruite (erreur forte).</p>
+  <div class="formula">score_AE = moyenne( (valeur_entrée − valeur_reconstruite)² )   →  plus haut = plus suspect</div>
+
+  <h3>5.4 LSTM et Transformer (séquentiels)</h3>
+  <p>Deux modèles de séquence analysent l'ordre des paquets/événements d'une session pour repérer des motifs
+  anormaux. Ils ont été prototypés mais <strong>désactivés dans le tableau de bord</strong> : ils ne pilotent pas le
+  verdict final et leur calcul sur toutes les sessions ralentit l'analyse.</p>
+
+  <h3>5.5 Gradient Boosting — le modèle retenu</h3>
+  <p>Modèle <strong>supervisé</strong> (<code>HistGradientBoostingClassifier</code>) : une série d'arbres de décision
+  où chaque nouvel arbre corrige les erreurs des précédents. Le détecteur final combine plusieurs ingrédients :</p>
+  <ul>
+    <li><strong>Ensemble de 5 modèles</strong> (graines différentes) : scores normalisés puis moyennés, pour la
+      robustesse.</li>
+    <li><strong>Contraintes de monotonie</strong> (section 4.3) : cohérence métier.</li>
+    <li><strong>Analyse par paire</strong> pour le web (beaconing machine↔serveur, ≥ 3 connexions).</li>
+    <li><strong>Liste d'IOC</strong> : une destination déjà connue comme C2 déclenche une alerte.</li>
+    <li><strong>Seuil calibré</strong> à un FPR cible (calibration honnête).</li>
+  </ul>
+
+  <h3>5.6 Verdict et sévérité</h3>
+  <p>Le verdict combine le <strong>gbm</strong> et les <strong>règles</strong> (l'Isolation Forest est écarté car il
+  sur-alerte). La <strong>sévérité</strong> reflète la <em>confiance</em> de la détection :</p>
+  <table>
+    <thead><tr><th>Sévérité</th><th>Condition</th></tr></thead>
+    <tbody>
+      <tr><td>Haute</td><td>destination = IOC connu, OU modèle (gbm) et règles d'accord</td></tr>
+      <tr><td>Moyenne</td><td>modèle seul, score ≥ 1,25 × le seuil (marge nette)</td></tr>
+      <tr><td>Faible</td><td>modèle juste au-dessus du seuil, ou règles seules</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ============ CHAP 6 ============ -->
+<div class="page pb" id="c6">
+  <h2>6. Résultats et comparaison des performances</h2>
+
+  <h3>6.1 Comparaison des méthodes (split test)</h3>
+  <table>
+    <thead><tr><th>Modèle</th><th class="num">Recall test</th><th class="num">FPR test</th><th class="num">ROC-AUC (dns/web)</th></tr></thead>
+    <tbody>
+      <tr><td>Règles expertes (R_any)</td><td class="num">1,4 %</td><td class="num">1,92 %</td><td class="num">–</td></tr>
+      <tr><td>Règles calibrées</td><td class="num">0,4 %</td><td class="num">0,036 %</td><td class="num">–</td></tr>
+      <tr><td>Isolation Forest (volumes)</td><td class="num">0,8 %</td><td class="num">0,81 %</td><td class="num">0,83 / 0,91</td></tr>
+      <tr><td>Isolation Forest (TLS P5)</td><td class="num">0,4 %</td><td class="num">0,14 %</td><td class="num">0,83 / 0,95</td></tr>
+      <tr><td>Autoencodeur</td><td class="num">dns 3,7 / web 55,8 %</td><td class="num">dns 0,15 / web 4,13 %</td><td class="num">0,94 / 0,91</td></tr>
+      <tr><td><b>Gradient Boosting (final)</b></td><td class="num"><b>~100 %</b></td><td class="num"><b>0,06–0,44 %</b></td><td class="num"><b>1,00 / 0,92</b></td></tr>
+    </tbody>
+  </table>
+  <p><b>Lecture des différences :</b> les règles sont très précises mais ont un rappel très faible (elles ne couvrent
+  que des cas DNS évidents). L'Isolation Forest et l'autoencodeur, non supervisés, détectent mieux mais au prix d'un
+  FPR plus élevé (ils flaggent tout ce qui est « inhabituel », y compris du bénin automatique). Le <strong>gradient
+  boosting supervisé</strong> domine nettement : il apprend la frontière C2/bénin sur des exemples étiquetés, et avec
+  les caractéristiques de beaconing par paire + la liste d'IOC, il atteint un rappel quasi parfait à très bas FPR.</p>
+  <figure><img src="img_rapport/test_isolation_forest.png" alt="test Isolation Forest">
+    <figcaption>Figure 6.1 — Résultats de test de l'Isolation Forest.</figcaption></figure>
+  <figure><img src="img_rapport/autencodeur_test.png" alt="test autoencodeur">
+    <figcaption>Figure 6.2 — Résultats de test de l'autoencodeur.</figcaption></figure>
+
+  <h3>6.2 Modèle final — label strict</h3>
+  <h4>Split test (jamais vu à l'entraînement)</h4>
+  <table>
+    <thead><tr><th>Canal</th><th class="num">C2 strict</th><th class="num">Recall</th><th class="num">IC 95 %</th><th class="num">Bénins</th><th class="num">FP</th><th class="num">FPR</th></tr></thead>
+    <tbody>
+      <tr><td>WEB</td><td class="num">2 113</td><td class="num">100 %</td><td class="num">[99,8–100]</td><td class="num">77 591</td><td class="num">344</td><td class="num">0,443 %</td></tr>
+      <tr><td>DNS</td><td class="num">7</td><td class="num">100 %</td><td class="num">[64,6–100]</td><td class="num">30 312</td><td class="num">18</td><td class="num">0,059 %</td></tr>
+    </tbody>
+  </table>
+  <h4>Tous les splits (dénominateur complet, plus robuste)</h4>
+  <table>
+    <thead><tr><th>Canal</th><th class="num">C2 strict</th><th class="num">Recall</th><th class="num">IC 95 %</th><th class="num">FP</th><th class="num">FPR</th></tr></thead>
+    <tbody>
+      <tr><td>WEB</td><td class="num">4 017</td><td class="num">99,9 %</td><td class="num">[99,7–99,9]</td><td class="num">362</td><td class="num">0,408 %</td></tr>
+      <tr><td>DNS</td><td class="num">42</td><td class="num">100 %</td><td class="num">[91,6–100]</td><td class="num">143</td><td class="num">0,164 %</td></tr>
+    </tbody>
+  </table>
+  <figure><img src="img_rapport/test_final.png" alt="résultats label strict par famille">
+    <figcaption>Figure 6.3 — Volume de C2 strict détecté par famille (tous splits) : ~4059 sessions, ~100 %.</figcaption></figure>
+  <figure><img src="img_rapport/dns_test.png" alt="recall DNS exfiltration">
+    <figcaption>Figure 6.4 — Détection de l'exfiltration DNS (100 %).</figcaption></figure>
+
+  <h3>6.3 Limites assumées</h3>
+  <div class="box">Les botnets CTU-13 (neris, virut, rbot…) ont un rappel faible car leur trafic de fond, étiqueté C2
+  par convention, ne porte <strong>aucun signal distinctif</strong> (requêtes DNS banales, identiques au DNS normal).
+  Les forcer à être détectés créerait des faux positifs massifs. C'est un <strong>artefact de labellisation</strong>,
+  pas un défaut du modèle : nous l'assumons explicitement via le label strict.</div>
+  <p><b>Choix d'amélioration mesuré :</b> le « blocage de domaine » (propager une alerte à toutes les sessions d'un
+  domaine signalé) a été <strong>retiré</strong> après mesure : il ajoutait 81 faux positifs (dont des sessions
+  bénignes) pour ne gagner que 9 détections de trafic banal. Le FPR DNS est ainsi passé de 0,34 % à 0,06 %.</p>
+</div>
+
+<!-- ============ CHAP 7 ============ -->
+<div class="page pb" id="c7">
+  <h2>7. Explicabilité (SHAP) et scores</h2>
+  <p>En contexte SOC, une alerte non expliquée est peu exploitable. Nous utilisons les <strong>valeurs de Shapley
+  (SHAP)</strong> pour indiquer, pour chaque alerte, quelles caractéristiques ont poussé la décision vers « C2 » ou
+  vers « normal ».</p>
+  <ul>
+    <li><strong>DNS :</strong> explication par session (entropie, volume…).</li>
+    <li><strong>Web :</strong> explication au niveau de la paire machine↔serveur (régularité, persistance, réputation).</li>
+    <li>Une alerte déclenchée uniquement par la <strong>réputation d'un domaine (IOC)</strong> n'a pas de graphe SHAP
+      (sa décision ne vient pas de ses propres caractéristiques) ; le tableau de bord l'explique alors en clair.</li>
+  </ul>
+  <figure><img src="img_rapport/shap_dns_entropy.svg" alt="SHAP DNS entropie">
+    <figcaption>Figure 7.1 — Influence de l'entropie DNS sur le score (analyse SHAP globale).</figcaption></figure>
+  <figure><img src="img_rapport/shap_web_pair_beacon.svg" alt="SHAP web beaconing">
+    <figcaption>Figure 7.2 — Influence du balisage (beaconing) sur le score web (analyse SHAP).</figcaption></figure>
+
+  <h3>7.1 Lecture des scores IF et AE dans le tableau de bord</h3>
+  <p>Les scores IF et AE ne sont <strong>pas des probabilités</strong> : ce sont des indicateurs d'anomalie relatifs.</p>
+  <table>
+    <thead><tr><th>Score</th><th>Ce que le nombre représente</th><th>Lecture</th></tr></thead>
+    <tbody>
+      <tr><td>Score IF</td><td><code>− score_samples</code> (facilité d'isolement)</td><td>plus haut = plus suspect</td></tr>
+      <tr><td>Score AE</td><td>erreur de reconstruction (MSE)</td><td>plus haut = plus suspect</td></tr>
+    </tbody>
+  </table>
+  <p>Ils n'ont pas d'échelle 0–1 fixe ; ils se lisent par comparaison et par rapport à un seuil calibré. Dans le
+  tableau de bord, ils sont <strong>informatifs</strong> ; le verdict vient du gbm + règles.</p>
+</div>
+
+<!-- ============ CHAP 8 ============ -->
+<div class="page pb" id="c8">
+  <h2>8. Réalisation : tableau de bord et déploiement</h2>
+  <p>Un tableau de bord Streamlit (type SOC) permet de charger des sessions, d'afficher les alertes, de consulter le
+  détail d'une alerte (scores, SHAP, MITRE, alerte JSON) et les performances.</p>
+
+  <figure><img src="img_rapport/1.png" alt="vue générale">
+    <figcaption>Figure 8.1 — Vue générale : en-tête, chiffres clés (sessions, alertes, sévérité, temps par session) et tableau des sessions.</figcaption></figure>
+  <figure><img src="img_rapport/3.png" alt="détail session et MITRE">
+    <figcaption>Figure 8.2 — Détail d'une alerte : scores, IP source hachée, et technique MITRE ATT&amp;CK associée.</figcaption></figure>
+  <figure><img src="img_rapport/4.png" alt="explication SHAP">
+    <figcaption>Figure 8.3 — Explication SHAP : les caractéristiques qui ont poussé la décision (ici l'entropie DNS).</figcaption></figure>
+  <figure><img src="img_rapport/9.png" alt="scores IF et AE">
+    <figcaption>Figure 8.4 — Colonnes « Score IF » et « Score AE » affichées pour chaque session (indicateurs d'anomalie).</figcaption></figure>
+  <figure><img src="img_rapport/5.png" alt="vue d'ensemble">
+    <figcaption>Figure 8.5 — Vue d'ensemble : sessions par type, alertes par sévérité, destinations les plus alertées, détecteurs déclenchés.</figcaption></figure>
+  <figure><img src="img_rapport/7.png" alt="performance">
+    <figcaption>Figure 8.6 — Performance : temps par session, débit, et chronométrage par étape du pipeline.</figcaption></figure>
+
+  <h3>8.1 Déploiement (Docker)</h3>
+  <p>Une image Docker reproductible (Zeek + tshark + Python, dépendances figées) permet d'exécuter le pipeline et le
+  tableau de bord. Les données, modèles et le sel secret sont <strong>montés en volumes</strong>, jamais inclus dans
+  l'image. Lancement : <code>docker compose up dashboard</code> puis <code>http://localhost:8501</code>.</p>
+
+  <h3>8.2 Perspective « streaming »</h3>
+  <p>Le mode actuel est en <em>batch</em> (sur des sessions déjà extraites). Le mode « ingestion en direct d'un PCAP
+  avec alerte &lt; 5 s » nécessite de brancher l'extraction/sessionisation en direct : c'est une perspective de travail.</p>
+</div>
+
+<!-- ============ CHAP 9 ============ -->
+<div class="page pb" id="c9">
+  <h2>9. Gestion de projet</h2>
+  <p>Le projet a été organisé en phases (P1 à P7) : acquisition et réduction des données (P1), ingestion et
+  sessionisation (P2), compréhension des données (P3), caractéristiques (P4/P5), modèles (P6), tableau de bord et
+  explicabilité (P7). Le suivi s'appuie sur Git/GitHub et MLflow.</p>
+  <h3>9.1 Difficultés rencontrées et solutions</h3>
+  <ul>
+    <li>Déséquilibre des classes et étiquetage de convention de CTU-13 → résolu par le <strong>label strict</strong>.</li>
+    <li>Faux positifs du blocage de domaine → <strong>retiré après mesure</strong> (−81 FP pour +9 détections sans valeur).</li>
+    <li>Optimisme d'un FPR mesuré sur l'entraînement → <strong>calibration honnête</strong> du seuil.</li>
+    <li>Isolation Forest sur-alertant la pub/CDN → <strong>écarté du verdict</strong> au profit du gbm.</li>
+  </ul>
+  <div class="box">[À compléter : tableau de répartition des tâches par membre de l'équipe (P1–P7).]</div>
+</div>
+
+<!-- ============ CHAP 10 ============ -->
+<div class="page pb" id="c10">
+  <h2>10. Conclusion et perspectives</h2>
+  <p>Ce projet démontre qu'il est possible de détecter le trafic C2 chiffré <strong>sans déchiffrement</strong>, en se
+  fondant sur les seules métadonnées, dans le respect du cadre légal. Le détecteur final (ensemble de gradient
+  boosting) atteint un <strong>rappel de ~100 %</strong> sur le vrai C2 actif (malware réel, tunnels, exfiltration),
+  avec un taux de faux positifs très bas, et fournit des alertes <strong>explicables</strong> (SHAP) et
+  <strong>normalisées</strong> (MITRE, JSON SIEM) dans un tableau de bord opérationnel.</p>
+  <p>La comparaison des méthodes montre clairement la supériorité de l'approche supervisée (gradient boosting) sur les
+  approches non supervisées (Isolation Forest, autoencodeur), grâce à des caractéristiques de beaconing par paire et à
+  une liste d'IOC. La rigueur de l'évaluation (calibration honnête, intervalles de confiance, label strict assumé) est
+  au cœur de la démarche.</p>
+  <h3>Perspectives</h3>
+  <ul>
+    <li>Mode <strong>streaming</strong> temps réel (ingestion PCAP en direct, alerte &lt; 5 s).</li>
+    <li>Enrichissement continu de la liste d'IOC et intégration à un SIEM.</li>
+    <li>Évaluation sur de nouvelles familles de malware pour mesurer la généralisation.</li>
+  </ul>
+
+  <h2>Annexes</h2>
+  <ul>
+    <li>Bibliographie (CTU-13 / Stratosphere IPS, MITRE ATT&amp;CK, SHAP, RGPD / loi 09-08).</li>
+    <li>Glossaire (C2, IOC, FPR, SHAP, JA3/JA4, DoH, beaconing).</li>
+    <li>Schéma JSON d'une alerte, extraits de code clés, tableaux de résultats détaillés.</li>
+  </ul>
+</div>
+
+</body>
+</html>
