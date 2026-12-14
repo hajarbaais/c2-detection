@@ -21,6 +21,23 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+
+def read_parquet_safe(path, columns=None):
+    """Lit un parquet ; si le moteur parquet (pyarrow/fastparquet) est indisponible
+    ou bloqué par le système (ex. stratégie Windows de contrôle d'application sur la
+    DLL _parquet), relit un jumeau .pkl de même nom (types préservés à l'identique).
+    Génère ces .pkl avec le script docs/outils ou : df.to_pickle(path.with_suffix('.pkl'))."""
+    path = Path(path)
+    try:
+        return pd.read_parquet(path, columns=columns)
+    except Exception:
+        pkl = path.with_suffix(".pkl")
+        if pkl.exists():
+            df = pd.read_pickle(pkl)
+            return df[list(columns)] if columns is not None else df
+        raise
+
+
 # 14 features tabulaires de P5, préfixées p5_ à la jointure (sessions_pcap contient déjà
 # tls_version et cert_self_signed bruts : on ne les écrase pas)
 P5_COLS = ["log_orig_bytes", "log_resp_bytes", "up_down_ratio", "avg_pkt_size", "log_duration",
@@ -73,7 +90,7 @@ def apply_tls_reference(df: pd.DataFrame, ref: dict) -> pd.DataFrame:
 
 def merge_p5(df: pd.DataFrame, p5_dir: Path | str) -> pd.DataFrame:
     """Jointure GAUCHE des 14 features de features_tls.parquet (préfixe p5_)."""
-    t = pd.read_parquet(Path(p5_dir) / "features_tls.parquet", columns=["session_id"] + P5_COLS)
+    t = read_parquet_safe(Path(p5_dir) / "features_tls.parquet", columns=["session_id"] + P5_COLS)
     t = t.rename(columns={c: "p5_" + c for c in P5_COLS})
     return df.drop(columns=[c for c in P5_FEATS if c in df.columns]).merge(
         t, on="session_id", how="left", validate="one_to_one")

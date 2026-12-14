@@ -49,11 +49,12 @@ sys.path.insert(0, str(REPO / "p6_models" / "scripts"))
 from p6_common import GROUPS, MODELS_DIR, P4_FEATURES, p2_dir, to_matrix  # noqa: E402
 from p6_01_rule_baselines import predict as rules_predict  # noqa: E402
 from p6_01_rule_baselines import rule_scores, RULES  # noqa: E402
-from p6_tls import apply_tls_reference, load_reference, merge_p5  # noqa: E402
+from p6_tls import apply_tls_reference, load_reference, merge_p5, read_parquet_safe  # noqa: E402
 from p7_app_demo.shap_explanations import (  # noqa: E402
     BACKGROUND_SIZE, benign_training_rows, explain_alerts,
 )
 from p7_app_demo.sequence_explanations import SequenceExplanations  # noqa: E402
+from p7_app_demo.live_features import compute_dns_features  # noqa: E402
 
 sys.path.insert(0, str(REPO / "experiments"))      # build_pairs (detecteur web par paire de Salma)
 sys.path.insert(0, str(REPO / "p4_features_dns_time" / "scripts"))  # periodicity (utilise par build_pairs)
@@ -72,6 +73,7 @@ class C2Pipeline:
                  shap_reference: pd.DataFrame | None = None, lstm_path: Path | None = None,
                  transformer_path: Path | None = None):
         self.timings: dict[str, float] = {}
+        self._live_events = None          # events DNS en mémoire (mode PCAP live) ; None = mode P2 parquet
         self.p5_dir = Path(p5_dir) if p5_dir else None
         self.shap_reference = (benign_training_rows(shap_reference)
                                if shap_reference is not None else None)
@@ -180,13 +182,80 @@ class C2Pipeline:
         return not missing
 
     # ------------------------------------------------------------------ étapes
-    def extract(self, pcap: Path) -> Path:
-        """PCAP -> journaux. TODO (S3/S4) : appeler l'extraction tshark de P2 sur un seul fichier."""
-        raise NotImplementedError("extraction live : brancher p2_ingestion/scripts/p2_01_extract.py")
+    def extract(self, pcap: Path) -> dict:
+        """PCAP -> journaux en mémoire (conn / dns / ssl / x509 / pkts), via tshark (code P2 réutilisé)."""
+        import os
+        import tempfile
+        sys.path.insert(0, str(REPO / "p2_ingestion" / "scripts"))
+        import p2_01_extract as ex
+        from p2_common import HTTP_PORTS, HTTPS_PORTS, TSHARK
+        if not Path(TSHARK).exists():
+            raise FileNotFoundError(
+                f"tshark introuvable ({TSHARK}). Installer Wireshark pour le mode PCAP live.")
+        tsv = Path(tempfile.gettempdir()) / f"c2live_{os.getpid()}_{abs(hash(str(pcap)))}.tsv"
+        try:
+            rc, err = ex.run_tshark(Path(pcap), tsv)
+            raw, pk = ex.load_packets(tsv)
+            raw = raw.reset_index(drop=True)
+            pk = pk.reset_index(drop=True)
+            conn, tcp = ex.build_conn(pk)
+            dns = ex.build_dns(raw, pk)
+            ssl, x5 = ex.build_ssl_x509(raw, pk)
+            if not tcp.empty:
+                web_uids = set(conn.loc[conn["resp_p"].isin(HTTPS_PORTS | HTTP_PORTS), "uid"])
+                if not ssl.empty:
+                    web_uids |= set(ssl["uid"])
+                pk_web = tcp[(tcp["tcplen"] > 0) & tcp["stream"].isin(web_uids)]
+                pkts = pk_web[["stream", "ts", "is_orig", "tcplen"]].rename(columns={"stream": "uid"})
+            else:
+                pkts = pd.DataFrame(columns=["uid", "ts", "is_orig", "tcplen"])
+        finally:
+            tsv.unlink(missing_ok=True)
+        return {"conn": conn, "dns": dns, "ssl": ssl, "x509": x5, "pkts": pkts}
 
-    def sessionize(self, logs_dir: Path):
-        """Journaux -> (sessions, events, events_pkts). TODO : brancher p2_02_sessions.py."""
-        raise NotImplementedError("sessionisation live : brancher p2_ingestion/scripts/p2_02_sessions.py")
+    def sessionize(self, logs: dict):
+        """Journaux -> (sessions, events, events_pkts) sans labels (mode live), code P2 réutilisé."""
+        sys.path.insert(0, str(REPO / "p2_ingestion" / "scripts"))
+        import p2_02_sessions as se
+        # sel fixe en mémoire : l'anonymisation doit seulement être cohérente À L'INTÉRIEUR de la
+        # capture (groupement par paire). On n'écrit pas le secret_salt.txt du projet.
+        salt = "c2-live-demo-salt"
+        window, rel = 3600.0, "live"
+        parts_s, parts_e, parts_p = [], [], []
+        dns = logs["dns"]
+        if not dns.empty:
+            s, e = se.dns_sessions(dns, rel, "live", window)
+            if s is not None:
+                parts_s.append(s); parts_e.append(e)
+        conn = logs["conn"]
+        if not conn.empty:
+            s, e, p = se.web_sessions(conn, logs["ssl"], logs["x509"], logs["pkts"], rel, window)
+            if s is not None:
+                parts_s.append(s); parts_e.append(e); parts_p.append(p)
+        if not parts_s:
+            empty = pd.DataFrame()
+            return empty, empty, empty
+        S = pd.concat(parts_s).reset_index(names="session_id")
+        # colonnes absentes en mode live (pas de catalogue ni de labels)
+        S["file"] = rel
+        S["label"], S["family"], S["split"] = 0, "live", "live"
+        S["duration"] = S["ts_end"] - S["ts_start"]
+        # anonymisation des IP (cohérente à l'intérieur de la capture)
+        S["src_ip_hash"] = se.anon(S["src_ip"], salt)
+        S["dst_ip_hash"] = se.anon(S["dst_ip"], salt)
+        S["session_key"] = se.anon(S["session_key"], salt)
+        S = S.drop(columns=["src_ip", "dst_ip"])
+        E = pd.concat(parts_e, ignore_index=True).sort_values(["session_id", "ts"], kind="stable")
+        E["seq"] = E.groupby("session_id").cumcount().astype("int32")
+        start = S.set_index("session_id")["ts_start"]
+        E["t_rel"] = E["ts"] - E["session_id"].map(start)
+        if parts_p:
+            P = pd.concat(parts_p, ignore_index=True).sort_values(["session_id", "ts"], kind="stable")
+            P["seq"] = P.groupby("session_id").cumcount().astype("int32")
+            P["direction"] = np.where(P["is_orig"], "up", "down")
+        else:
+            P = pd.DataFrame(columns=["session_id", "ts", "direction", "size"])
+        return S, E, P
 
     def features(self, sessions: pd.DataFrame, features_path: Path = P4_FEATURES) -> pd.DataFrame:
         """Sessions -> features. Pour l'instant : relit features_dns.parquet produit par les scripts P4.
@@ -194,7 +263,13 @@ class C2Pipeline:
         Contrat : renvoie EXACTEMENT les lignes de `sessions` (jointure gauche sur session_id),
         avec une colonne `group` (dns / web). Les sessions sans features gardent des NaN.
         """
-        feats = pd.read_parquet(features_path) if Path(features_path).exists() else pd.DataFrame(
+        # mode PCAP live : features DNS calculées en mémoire (P4 reproduit), pas de parquet P4/P5
+        if self._live_events is not None:
+            df = sessions.copy()
+            df["group"] = df["session_type"].map({t: g for g, ts in GROUPS.items() for t in ts})
+            dns_feat = compute_dns_features(sessions, self._live_events)
+            return df.merge(dns_feat, on="session_id", how="left")
+        feats = read_parquet_safe(features_path) if Path(features_path).exists() else pd.DataFrame(
             {"session_id": pd.Series(dtype=str)})
         df = sessions.merge(feats, on="session_id", how="left")
         df["group"] = df["session_type"].map({t: g for g, ts in GROUPS.items() for t in ts})
@@ -371,8 +446,9 @@ class C2Pipeline:
         explain=False : détection seule (objectif < 5 s) ; le SHAP se calcule ensuite alerte
         par alerte avec explain(res, [session_id]) (tableau de bord : au clic)."""
         t0 = time.perf_counter()
+        self._live_events = None          # mode parquet P2
         with self._timer("load_sessions"):
-            sessions = pd.read_parquet(Path(p2) / "sessions_pcap.parquet")
+            sessions = read_parquet_safe(Path(p2) / "sessions_pcap.parquet")
             reference_sessions = benign_training_rows(sessions) if limit or session_ids else None
             if session_ids:
                 if limit:
@@ -387,13 +463,19 @@ class C2Pipeline:
         return self._run(sessions, t0, reference_sessions, explain=explain)
 
     def run_pcap(self, pcap: Path, explain: bool = True) -> dict:
-        """Mode live (démo Streamlit). Fonctionnera quand extract/sessionize/features seront branchés."""
+        """Mode live : dépôt d'un PCAP -> extraction tshark -> sessionisation -> features en mémoire -> scoring."""
         t0 = time.perf_counter()
         with self._timer("extract"):
             logs = self.extract(pcap)
         with self._timer("sessionize"):
-            sessions, _events, _pkts = self.sessionize(logs)
-        return self._run(sessions, t0, explain=explain)
+            sessions, events, _pkts = self.sessionize(logs)
+        if not len(sessions):
+            raise ValueError("Aucune session exploitable dans ce PCAP (ni DNS, ni web TLS/HTTP).")
+        self._live_events = events        # active le calcul des features DNS en mémoire
+        try:
+            return self._run(sessions, t0, explain=explain)
+        finally:
+            self._live_events = None
 
     def _run(self, sessions: pd.DataFrame, t0: float,
              reference_sessions: pd.DataFrame | None = None, explain: bool = True) -> dict:
